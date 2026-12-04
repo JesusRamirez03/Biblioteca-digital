@@ -1,0 +1,25 @@
+<aside class="sidebar" id="sidebar">
+  <a class="brand-lockup sidebar-brand" href="/admin"><span class="brand-mark">B</span><span>Biblioteca<span
+        class="brand-light">Digital</span></span></a>
+  <nav class="sidebar-nav" aria-label="Navegación administrativa">
+    <% navigation.forEach((group)=> {
+      const visible = group.items.filter((item) => permissions.includes(item.permission));
+      if (!visible.length) return; %>
+      <div class="sidebar-label">
+        <%= group.label %>
+      </div>
+      <% visible.forEach((item)=> { %>
+        <a class="nav-link-admin <%= activePage === item.key ? 'active' : '' %>" href="<%= item.href %>" <%-
+          activePage===item.key ? 'aria-current="page"' : '' %>><span class="nav-icon" aria-hidden="true">
+            <%= item.icon %>
+          </span>
+          <%= item.label %>
+        </a>
+        <% }); %>
+          <% }); %>
+  </nav>
+  <div class="sidebar-bottom"><a class="nav-link-admin" href="/" target="_blank" rel="noopener"><span class="nav-icon"
+        aria-hidden="true">↗</span>Ver catálogo público</a>
+    <div class="sidebar-version">BIBLIOTECA DIGITAL <span>·</span> ADMIN</div>
+  </div>
+</aside>

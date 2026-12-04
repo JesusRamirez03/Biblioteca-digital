@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+  <title>
+    <%= pageTitle %>
+  </title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/assets/css/app.css" rel="stylesheet">
+  <link href="/assets/css/admin.css" rel="stylesheet">
+</head>
+
+<body class="login-page">
+  <main class="login-shell">
+    <section class="login-brand-panel">
+      <div class="brand-lockup"><span class="brand-mark">B</span><span>Biblioteca<span
+            class="brand-light">Digital</span></span></div>
+      <div class="login-brand-copy"><span class="eyebrow">GESTIÓN BIBLIOTECARIA</span>
+        <h1>El conocimiento,<br>mejor organizado.</h1>
+        <p>Administra tu catálogo, lectores y circulación desde un solo lugar.</p>
+      </div>
+      <div class="login-brand-foot">Plataforma de administración · Biblioteca Digital</div>
+    </section>
+    <section class="login-form-panel">
+      <div class="login-form-wrap">
+        <div class="mobile-brand brand-lockup"><span class="brand-mark">B</span><span>Biblioteca<span
+              class="brand-light">Digital</span></span></div>
+        <span class="eyebrow text-primary">BIENVENIDO DE NUEVO</span>
+        <h2>Iniciar sesión</h2>
+        <p class="text-secondary mb-4">Ingresa tus credenciales para continuar.</p>
+        <div id="login-alert" class="alert d-none" role="alert"></div>
+        <form id="login-form" novalidate>
+          <div class="mb-3"><label for="email" class="form-label">Correo electrónico</label><input
+              class="form-control form-control-lg" id="email" name="email" type="email" autocomplete="username"
+              placeholder="admin@biblioteca.local" required></div>
+          <div class="mb-4"><label for="password" class="form-label">Contraseña</label><input
+              class="form-control form-control-lg" id="password" name="password" type="password"
+              autocomplete="current-password" placeholder="Tu contraseña" required></div>
+          <button class="btn btn-primary btn-lg w-100" type="submit" id="login-submit"><span class="button-label">Entrar
+              al panel</span><span class="spinner-border spinner-border-sm ms-2 d-none"
+              aria-hidden="true"></span></button>
+        </form>
+        <a class="back-home" href="/">← Volver al catálogo público</a>
+        <p class="login-security"><span class="security-dot"></span> Acceso protegido para personal autorizado</p>
+      </div>
+    </section>
+  </main>
+  <script src="/assets/js/login.js" defer></script>
+</body>
+
+</html>

@@ -1,0 +1,50 @@
+<section class="page-heading">
+  <div><span class="eyebrow">CIRCULACIÓN</span>
+    <h1>Nuevo préstamo</h1>
+    <p>Selecciona al cliente y los ejemplares disponibles. Revisarás el resumen antes de confirmar.</p>
+  </div>
+  <div class="heading-actions"><a class="btn btn-outline-secondary" href="/admin/loans">← Cancelar</a></div>
+</section>
+<div id="loan-alert" class="alert alert-danger d-none" role="alert"></div>
+<div class="loan-layout">
+  <div class="loan-main">
+    <section class="panel-card form-panel">
+      <h2 class="form-section-title">1. Cliente</h2>
+      <div id="client-picker"></div>
+      <div id="client-card" class="client-card d-none"></div>
+    </section>
+    <section class="panel-card form-panel">
+      <h2 class="form-section-title">2. Ejemplares</h2>
+      <p class="text-secondary small">Busca por código, título o ISBN. Solo aparecen ejemplares disponibles.</p>
+      <div id="copy-picker"></div>
+      <div class="table-responsive mt-3">
+        <table class="table admin-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Libro</th>
+              <th>Ejemplar</th>
+              <th class="col-actions"><span class="visually-hidden">Quitar</span></th>
+            </tr>
+          </thead>
+          <tbody id="selected-copies"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel-card form-panel">
+      <h2 class="form-section-title">3. Condiciones</h2>
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label" for="due-at">Fecha de vencimiento</label><input type="date"
+            class="form-control" id="due-at">
+          <div class="form-text" id="due-help"></div>
+        </div>
+        <div class="col-12"><label class="form-label" for="loan-notes">Notas</label><textarea class="form-control"
+            id="loan-notes" rows="2" maxlength="5000"></textarea></div>
+      </div>
+    </section>
+  </div>
+  <aside class="loan-summary panel-card form-panel">
+    <h2 class="form-section-title">Resumen</h2>
+    <dl class="summary-list" id="loan-summary"></dl>
+    <button type="button" class="btn btn-primary w-100" id="loan-review" disabled>Revisar y registrar</button>
+  </aside>
+</div>

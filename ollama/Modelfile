@@ -1,0 +1,7 @@
+# Modelo ajustado para el agente de Biblioteca Digital.
+# Crear con:  ollama create biblioteca-qwen3 -f ollama/Modelfile
+FROM qwen3:4b
+# Contexto suficiente para system prompt + 6 herramientas + memoria (el defecto de 4096 se trunca).
+PARAMETER num_ctx 8192
+# Temperatura baja: llamadas a herramientas más estables.
+PARAMETER temperature 0.2

@@ -1,0 +1,70 @@
+<section class="page-heading">
+  <div><span class="eyebrow">ANÁLISIS</span>
+    <h1>Estadísticas y reportes</h1>
+    <p>Consulta la actividad de la biblioteca por periodo y exporta reportes.</p>
+  </div>
+</section>
+<form class="panel-card stats-filter" id="stats-form">
+  <div><label class="form-label" for="stats-from">Desde</label><input type="date" id="stats-from" class="form-control">
+  </div>
+  <div><label class="form-label" for="stats-to">Hasta</label><input type="date" id="stats-to" class="form-control">
+  </div>
+  <div><label class="form-label" for="stats-group">Agrupar por</label><select id="stats-group" class="form-select">
+      <option value="day">Día</option>
+      <option value="week">Semana</option>
+      <option value="month">Mes</option>
+    </select></div>
+  <div class="stats-filter-actions"><button class="btn btn-primary" type="submit">Actualizar</button></div>
+</form>
+<section class="stats-grid stats-grid-6" id="stats-kpis"></section>
+<section class="dash-grid">
+  <article class="panel-card dash-card dash-wide">
+    <div class="panel-heading">
+      <div>
+        <h2>Préstamos y devoluciones</h2>
+        <p id="period-caption">Por periodo</p>
+      </div>
+    </div>
+    <div class="chart-box"><canvas id="period-chart" aria-label="Préstamos por periodo"></canvas></div>
+  </article>
+  <article class="panel-card dash-card">
+    <div class="panel-heading">
+      <div>
+        <h2>Ejemplares por estado</h2>
+        <p>Inventario actual</p>
+      </div>
+    </div>
+    <div class="chart-box"><canvas id="status-chart" aria-label="Ejemplares por estado"></canvas></div>
+  </article>
+</section>
+<section class="dash-grid dash-grid-3">
+  <article class="panel-card dash-card">
+    <div class="panel-heading">
+      <div>
+        <h2>Libros más solicitados</h2>
+      </div>
+    </div>
+    <ol class="rank-list" id="stats-top-books"></ol>
+  </article>
+  <article class="panel-card dash-card">
+    <div class="panel-heading">
+      <div>
+        <h2>Clientes con mayor actividad</h2>
+      </div>
+    </div>
+    <ol class="rank-list" id="stats-top-clients"></ol>
+  </article>
+  <article class="panel-card dash-card">
+    <div class="panel-heading">
+      <div>
+        <h2>Préstamos por categoría</h2>
+      </div>
+    </div>
+    <div class="chart-box chart-box-sm"><canvas id="category-chart" aria-label="Préstamos por categoría"></canvas></div>
+  </article>
+</section>
+<section class="panel-card form-panel">
+  <h2 class="form-section-title">Exportar reportes (CSV)</h2>
+  <p class="text-secondary small">Los reportes por periodo usan las fechas seleccionadas arriba.</p>
+  <div class="export-grid" id="export-links"></div>
+</section>

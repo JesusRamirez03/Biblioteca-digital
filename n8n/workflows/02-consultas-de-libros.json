@@ -1,0 +1,167 @@
+{
+  "name": "02 - Consultas de libros",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "search"
+            },
+            {
+              "name": "page",
+              "type": "number"
+            },
+            {
+              "name": "limit",
+              "type": "number"
+            },
+            {
+              "name": "apiBaseUrl",
+              "type": "string"
+            },
+            {
+              "name": "delegationToken",
+              "type": "string"
+            },
+            {
+              "name": "author",
+              "type": "string"
+            },
+            {
+              "name": "category",
+              "type": "string"
+            },
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "availability",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3479bc8a-9b97-4c60-9eb0-552317a25738",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.apiBaseUrl + '/ai-service/books/search' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{$json.search}}"
+            },
+            {
+              "name": "author",
+              "value": "={{$json.author ?? \"\"}}"
+            },
+            {
+              "name": "category",
+              "value": "={{$json.category ?? \"\"}}"
+            },
+            {
+              "name": "isbn",
+              "value": "={{$json.isbn ?? \"\"}}"
+            },
+            {
+              "name": "availability",
+              "value": "={{$json.availability ?? \"\"}}"
+            },
+            {
+              "name": "limit",
+              "value": "={{$json.limit ?? 10}}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Delegation-Token",
+              "value": "={{ $json.delegationToken }}"
+            }
+          ]
+        },
+        "options": {},
+        "method": "GET"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        464,
+        0
+      ],
+      "id": "a2f76254-cae8-4415-aa85-6691dc249476",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IvcODcwnnTm6Orgy",
+          "name": "Biblioteca Servicio"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const response=$input.first().json; const result=response.data??{}; const books=Array.isArray(result.books)?result.books:[]; return [{json:{success:response.success!==false,count:books.length,total:result.total??books.length,note:result.note??null,books}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "b41afcc6-7cb9-44b6-b5a6-bcbc61692757",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "513d4c1e-f76f-49fe-b52d-feef05edbb18",
+  "meta": {
+    "instanceId": "f94323842aa13248b7c83e538c8d4a38235e0e0f67d711f843bf7443dd1b0a2d"
+  },
+  "nodeGroups": [],
+  "id": "esNQArE7IMrjTbsg",
+  "tags": []
+}

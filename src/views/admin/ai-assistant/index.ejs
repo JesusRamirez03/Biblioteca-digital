@@ -1,0 +1,20 @@
+<section class="chat-shell" id="chat-root">
+  <aside class="chat-sidebar panel-card" aria-label="Conversaciones">
+    <button type="button" class="btn btn-primary w-100" id="chat-new">＋ Nueva conversación</button>
+    <ul class="conv-list" id="chat-conversations"></ul>
+  </aside>
+  <section class="chat-main panel-card" aria-labelledby="chat-title">
+    <header class="chat-header">
+      <div><span class="eyebrow">ASISTENTE</span><h1 id="chat-title">Asistente IA</h1><p>Consulta el catálogo y prepara operaciones. Las que modifican datos siempre te piden confirmación.</p></div>
+      <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="chat-archive">Archivar conversación</button>
+    </header>
+    <div class="alert alert-warning d-none" id="chat-banner" role="status"></div>
+    <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Mensajes de la conversación"></div>
+    <form class="chat-composer" id="chat-form" novalidate>
+      <label class="visually-hidden" for="chat-input">Mensaje para el asistente</label>
+      <textarea id="chat-input" class="form-control" rows="1" maxlength="2000" placeholder="Escribe tu pregunta… (Enter para enviar, Shift+Enter para salto de línea)"></textarea>
+      <div class="chat-composer-actions"><span class="chat-counter" id="chat-counter" aria-hidden="true">0 / 2000</span>
+        <button type="submit" class="btn btn-primary" id="chat-send"><span class="label">Enviar</span><span class="spinner-border spinner-border-sm ms-2 d-none" aria-hidden="true"></span></button></div>
+    </form>
+  </section>
+</section>

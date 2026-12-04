@@ -1,0 +1,57 @@
+<% const m=pageData.module; %>
+  <section class="page-heading">
+    <div><span class="eyebrow">GESTIÓN DE BIBLIOTECA</span>
+      <h1>
+        <%= m.title %>
+      </h1>
+      <p>
+        <%= m.description %>
+      </p>
+    </div>
+    <div class="heading-actions">
+      <% if (m.createLabel && (!m.permissions.create || permissions.includes(m.permissions.create))) { %>
+        <a class="btn btn-primary" href="<%= m.createHref || ('/admin/' + m.key + '/new') %>">＋ <%= m.createLabel %></a>
+        <% } %>
+          <% if (m.key==='pending-returns' ) { %><a class="btn btn-outline-secondary" href="/admin/returns">Ver
+              historial</a>
+            <% } %>
+    </div>
+  </section>
+
+  <section class="panel-card list-panel" id="list-root">
+    <form class="filter-bar" id="filter-form" role="search" autocomplete="off">
+      <div class="filter-search"><input type="search" id="filter-search" class="form-control" name="search"
+          placeholder="<%= m.searchPlaceholder %>" aria-label="Buscar"></div>
+      <div class="filter-fields" id="filter-fields"></div>
+      <button type="button" class="btn btn-link btn-sm filter-clear d-none" id="filter-clear">Limpiar filtros</button>
+    </form>
+    <div class="table-responsive">
+      <table class="table admin-table align-middle mb-0">
+        <thead>
+          <tr>
+            <% m.columns.forEach((column)=> { %><th scope="col">
+                <%= column.label %>
+              </th>
+              <% }); %>
+                <th scope="col" class="col-actions"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody id="list-body"></tbody>
+      </table>
+    </div>
+    <div id="list-state" class="list-state d-none"></div>
+    <div class="table-footer">
+      <span id="list-summary" aria-live="polite">Cargando…</span>
+      <div class="footer-controls">
+        <label class="visually-hidden" for="page-size">Registros por página</label>
+        <select id="page-size" class="form-select form-select-sm">
+          <option value="10">10 por página</option>
+          <option value="25">25 por página</option>
+          <option value="50">50 por página</option>
+        </select>
+        <nav aria-label="Paginación">
+          <ul class="pagination pagination-sm mb-0" id="pagination"></ul>
+        </nav>
+      </div>
+    </div>
+  </section>

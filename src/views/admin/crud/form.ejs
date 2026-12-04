@@ -1,0 +1,30 @@
+<% const m=pageData.module; const editing=pageData.mode==='edit' ; %>
+  <section class="page-heading">
+    <div><span class="eyebrow">
+        <%= editing ? 'EDICIÓN' : 'NUEVO REGISTRO' %>
+      </span>
+      <h1>
+        <%= editing ? 'Editar ' : 'Nuevo ' %>
+          <%= m.singular %>
+      </h1>
+      <p>
+        <%= m.description %>
+      </p>
+    </div>
+    <div class="heading-actions"><a class="btn btn-outline-secondary"
+        href="<%= editing && m.detail ? '/admin/' + m.key + '/' + pageData.recordId : '/admin/' + m.key %>">←
+        Cancelar</a></div>
+  </section>
+  <section class="panel-card form-panel" id="form-root">
+    <div id="form-alert" class="alert alert-danger d-none" role="alert"></div>
+    <div id="form-loading" class="form-loading <%= editing ? '' : 'd-none' %>"><span
+        class="spinner-border spinner-border-sm" aria-hidden="true"></span> Cargando información…</div>
+    <form id="record-form" class="row g-3 d-none" novalidate></form>
+    <div class="form-footer d-none" id="form-footer">
+      <a class="btn btn-outline-secondary"
+        href="<%= editing && m.detail ? '/admin/' + m.key + '/' + pageData.recordId : '/admin/' + m.key %>">Cancelar</a>
+      <button type="submit" form="record-form" class="btn btn-primary" id="form-submit"><span class="label">
+          <%= editing ? 'Guardar cambios' : 'Registrar ' + m.singular %>
+        </span><span class="spinner-border spinner-border-sm ms-2 d-none" aria-hidden="true"></span></button>
+    </div>
+  </section>

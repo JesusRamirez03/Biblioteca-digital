@@ -1,0 +1,169 @@
+{
+  "name": "Biblioteca - 03 Administración de clientes",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 03 · Administración de clientes\n\nSub-workflow invocado por el agente principal mediante una herramienta Call n8n Workflow Tool llamada `administrar_clientes`.\n\n### Operaciones previstas\n- `search`: buscar clientes por nombre, correo o teléfono.\n- `detail`: consultar información de un cliente.\n- `loans`: consultar historial de préstamos.\n- `active_loans`: consultar préstamos activos.\n- `overdue_loans`: consultar préstamos vencidos.\n\n### Integración pendiente\nLas rutas administrativas de clientes requieren sesión y permisos de Express. No deben consultarse directamente desde n8n.\n\nLa Etapa 9 deberá implementar endpoints delegados de solo lectura en `/api/v1/ai-service/clients`.\n\nEste workflow devuelve una respuesta controlada hasta que esa integración esté disponible.",
+        "height": 420,
+        "width": 592
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4f68662b-3b53-43d3-94b2-036d3308f7b1",
+      "name": "Información del workflow"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "operation"
+            },
+            {
+              "name": "search"
+            },
+            {
+              "name": "clientId",
+              "type": "number"
+            },
+            {
+              "name": "scope"
+            },
+            {
+              "name": "page",
+              "type": "number"
+            },
+            {
+              "name": "limit",
+              "type": "number"
+            },
+            {
+              "name": "apiBaseUrl"
+            },
+            {
+              "name": "delegationToken"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        256
+      ],
+      "id": "8b466530-2755-48a3-ba62-eb87b7ce0c5f",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const i=$input.first().json;const op=String(i.operation??'search').toLowerCase();let url=i.apiBaseUrl+'/ai-service/clients';let method='GET';let query={search:i.search??'',page:Number(i.page??1),limit:Number(i.limit??10)};let body={};if(op==='detail'){url+='/'+Number(i.clientId);query={};}else if(['loans','active_loans','overdue_loans'].includes(op)){url+='/'+Number(i.clientId)+'/loans';query={scope:op==='active_loans'?'active':op==='overdue_loans'?'overdue':i.scope??'all',page:Number(i.page??1),limit:Number(i.limit??10)};}else if(op==='set_status'){method='POST';url=i.apiBaseUrl+'/ai-service/actions/propose';body={type:'client.set_status',payload:{clientId:Number(i.clientId),status:String(i.status)}};query={};}else if(op!=='search')throw new Error('Operación de clientes no válida.');if(['detail','loans','active_loans','overdue_loans'].includes(op)&&(!Number.isInteger(Number(i.clientId))||Number(i.clientId)<=0))throw new Error('Se requiere clientId válido.');return [{json:{url,method,query,body,delegationToken:i.delegationToken,operation:op}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        752,
+        256
+      ],
+      "id": "8e7d9eff-565e-4ab5-8733-648c27f45119",
+      "name": "Preparar consulta de clientes"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "search",
+              "value": "={{ $json.query.search }}"
+            },
+            {
+              "name": "scope",
+              "value": "={{ $json.query.scope }}"
+            },
+            {
+              "name": "page",
+              "value": "={{ $json.query.page }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.query.limit }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Delegation-Token",
+              "value": "={{ $json.delegationToken }}"
+            }
+          ]
+        },
+        "options": {},
+        "method": "={{ $json.method }}",
+        "sendBody": "={{ $json.method === \"POST\" }}",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        464,
+        256
+      ],
+      "id": "1c0eb6f4-2d5a-4159-bef2-c813aa42f1ca",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IvcODcwnnTm6Orgy",
+          "name": "Biblioteca Servicio"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Preparar consulta de clientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar consulta de clientes": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7cf37973-de64-441d-bbf0-2c1eccb4ad2c",
+  "meta": {
+    "instanceId": "f94323842aa13248b7c83e538c8d4a38235e0e0f67d711f843bf7443dd1b0a2d"
+  },
+  "nodeGroups": [],
+  "id": "lhklmbEDPNJeySMo",
+  "tags": []
+}

@@ -1,0 +1,114 @@
+<section class="page-heading">
+  <div><span class="eyebrow">VISTA GENERAL</span>
+    <h1>Resumen general</h1>
+    <p>Esto es lo que sucede hoy en tu biblioteca.</p>
+  </div><span class="date-chip" id="today-label">Panel administrativo</span>
+</section>
+<section class="stats-grid" id="dashboard-stats">
+  <article class="stat-card">
+    <div class="stat-top"><span>Libros en catálogo</span><span class="stat-icon blue">▤</span></div><strong
+      data-stat="books">—</strong><small>Registros bibliográficos</small>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span>Ejemplares</span><span class="stat-icon green">▣</span></div><strong
+      data-stat="copies.total">—</strong><small><span data-stat="copies.available">—</span> disponibles · <span
+        data-stat="copies.onLoan">—</span> prestados</small>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span>Clientes</span><span class="stat-icon amber">♙</span></div><strong
+      data-stat="totalClients">—</strong><small><span data-stat="activeClients">—</span> activos</small>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span>Préstamos activos</span><span class="stat-icon violet">⇄</span></div><strong
+      data-stat="activeLoans">—</strong><small><span data-stat="overdueCopies">—</span> ejemplares vencidos · <span
+        data-stat="dueSoonCopies">—</span> vencen en 3 días</small>
+  </article>
+</section>
+<section class="dash-grid">
+  <article class="panel-card dash-card dash-wide">
+    <div class="panel-heading">
+      <div>
+        <h2>Actividad de los últimos 14 días</h2>
+        <p>Préstamos y devoluciones por día</p>
+      </div>
+    </div>
+    <div class="chart-box"><canvas id="trend-chart" aria-label="Gráfica de préstamos y devoluciones"></canvas></div>
+  </article>
+  <article class="panel-card dash-card">
+    <div class="panel-heading">
+      <div>
+        <h2>Ejemplares</h2>
+        <p>Distribución actual</p>
+      </div>
+    </div>
+    <div class="chart-box"><canvas id="copies-chart" aria-label="Gráfica de ejemplares"></canvas></div>
+  </article>
+</section>
+<section class="dash-grid dash-grid-3">
+  <article class="panel-card dash-card">
+    <div class="panel-heading">
+      <div>
+        <h2>Libros más solicitados</h2>
+        <p>Histórico de préstamos</p>
+      </div>
+    </div>
+    <ol class="rank-list" id="top-books"></ol>
+  </article>
+  <article class="panel-card dash-card">
+    <div class="panel-heading">
+      <div>
+        <h2>Devoluciones recientes</h2>
+        <p>Últimos registros</p>
+      </div><a class="panel-action" href="/admin/returns">Ver todas →</a>
+    </div>
+    <ul class="feed-list" id="recent-returns"></ul>
+  </article>
+  <article class="panel-card dash-card">
+    <div class="panel-heading">
+      <div>
+        <h2>Actividad reciente</h2>
+        <p>Movimientos de ejemplares</p>
+      </div>
+    </div>
+    <ul class="feed-list" id="recent-activity"></ul>
+  </article>
+</section>
+<section class="dash-grid">
+  <article class="panel-card dash-card">
+    <div class="panel-heading">
+      <div>
+        <h2>Multas pendientes</h2>
+        <p>Saldo por recuperar</p>
+      </div><span class="panel-heading-icon">$</span>
+    </div>
+    <div class="fine-total" id="outstanding-fines">—</div>
+    <p class="fine-caption">Importe pendiente de pago</p>
+    <% if (permissions.includes('fines.view')) { %><a href="/admin/fines" class="panel-action">Consultar multas
+        <span>→</span></a>
+      <% } %>
+  </article>
+</section>
+<section class="quick-access">
+  <div class="quick-access-heading">
+    <h2>Accesos rápidos</h2>
+    <p>Continúa con las tareas habituales.</p>
+  </div>
+  <div class="quick-grid">
+    <% if (permissions.includes('loans.create')) { %><a href="/admin/loans/new" class="quick-card"><span
+          class="quick-icon">＋</span><strong>Registrar préstamo</strong><small>Iniciar una nueva
+          circulación</small><span class="quick-arrow">→</span></a>
+      <% } %>
+        <% if (permissions.includes('returns.create')) { %><a href="/admin/returns/new" class="quick-card"><span
+              class="quick-icon">↩</span><strong>Registrar devolución</strong><small>Recibir ejemplares
+              prestados</small><span class="quick-arrow">→</span></a>
+          <% } %>
+            <% if (permissions.includes('clients.create')) { %><a href="/admin/clients/new" class="quick-card"><span
+                  class="quick-icon">♙</span><strong>Agregar cliente</strong><small>Registrar un nuevo
+                  lector</small><span class="quick-arrow">→</span></a>
+              <% } %>
+                <% if (permissions.includes('books.create')) { %><a href="/admin/books/new" class="quick-card"><span
+                      class="quick-icon">▤</span><strong>Agregar libro</strong><small>Ampliar el catálogo</small><span
+                      class="quick-arrow">→</span></a>
+                  <% } %>
+  </div>
+</section>

@@ -1,0 +1,161 @@
+{
+  "name": "Biblioteca - 06 Reportes",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 06 · Reportes\n\nSub-workflow invocado por el agente principal mediante una herramienta Call n8n Workflow Tool llamada `generar_reportes`.\n\n### Operaciones previstas\n- `overview`: resumen general de la biblioteca.\n- `inventory`: estadísticas del inventario.\n- `loans`: estadísticas de préstamos y devoluciones.\n- `popular_books`: libros más solicitados.\n- `active_clients`: clientes con mayor actividad.\n- `movements`: movimientos recientes.\n- `period`: estadísticas de un periodo.\n\n### Filtros\n- dateFrom: fecha inicial.\n- dateTo: fecha final.\n- groupBy: agrupación por día, mes o año.\n- page y limit: paginación.\n\n### Integración pendiente\nEl backend aún no dispone de endpoints delegados de consulta de reportes para n8n.\n\nLa Etapa 9 deberá implementar estas consultas en Express, validar permisos y devolver datos agregados.\n\nEste workflow no consulta MySQL directamente ni inventa estadísticas.",
+        "height": 460,
+        "width": 560
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -240
+      ],
+      "id": "f6a660a0-2b12-4d83-8ed0-000000000601",
+      "name": "Información del workflow"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "operation",
+              "type": "string"
+            },
+            {
+              "name": "dateFrom",
+              "type": "string"
+            },
+            {
+              "name": "dateTo",
+              "type": "string"
+            },
+            {
+              "name": "groupBy",
+              "type": "string"
+            },
+            {
+              "name": "page",
+              "type": "number"
+            },
+            {
+              "name": "limit",
+              "type": "number"
+            },
+            {
+              "name": "apiBaseUrl",
+              "type": "string"
+            },
+            {
+              "name": "delegationToken",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -300,
+        40
+      ],
+      "id": "f6a660a0-2b12-4d83-8ed0-000000000602",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const i=$input.first().json;const operation=String(i.operation??'overview').toLowerCase();const allowed=['overview','inventory','loans','popular_books','active_clients','movements','period'];if(!allowed.includes(operation))throw new Error('Tipo de reporte no válido.');const groupBy=['day','month','year'].includes(i.groupBy)?i.groupBy:'month';const page=Math.max(1,Number(i.page??1));const limit=Math.min(50,Math.max(1,Number(i.limit??10)));return [{json:{url:i.apiBaseUrl+'/ai-service/statistics',method:'GET',query:{operation,dateFrom:i.dateFrom||undefined,dateTo:i.dateTo||undefined,groupBy,page,limit},delegationToken:i.delegationToken}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        40
+      ],
+      "id": "f6a660a0-2b12-4d83-8ed0-000000000603",
+      "name": "Preparar reporte"
+    },
+    {
+      "parameters": {
+        "url": "={{$json.url}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "operation",
+              "value": "={{ $json.query.operation }}"
+            },
+            {
+              "name": "dateFrom",
+              "value": "={{ $json.query.dateFrom }}"
+            },
+            {
+              "name": "dateTo",
+              "value": "={{ $json.query.dateTo }}"
+            },
+            {
+              "name": "groupBy",
+              "value": "={{ $json.query.groupBy }}"
+            },
+            {
+              "name": "page",
+              "value": "={{ $json.query.page }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.query.limit }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Delegation-Token",
+              "value": "={{ $json.delegationToken }}"
+            }
+          ]
+        },
+        "options": {},
+        "method": "GET"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        260
+      ],
+      "id": "2c877355-6b16-40bf-84f6-c786fbd22f9c",
+      "name": "Express - Consultar reportes",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IvcODcwnnTm6Orgy",
+          "name": "Biblioteca Servicio"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Preparar reporte": {
+      "main": [
+        [
+          {
+            "node": "Express - Consultar reportes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

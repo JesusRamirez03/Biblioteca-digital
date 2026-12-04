@@ -1,0 +1,7 @@
+<% const m=pageData.module; %>
+  <nav class="crumbs" aria-label="Ruta"><a href="/admin/<%= m.key %>">← <%= m.title %></a></nav>
+  <section class="panel-card detail-panel" id="detail-root" data-record-id="<%= pageData.recordId %>">
+    <div class="form-loading"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Cargando
+      información…</div>
+  </section>
+  <div id="detail-related"></div>

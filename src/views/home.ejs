@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+  <title>
+    <%= pageTitle %>
+  </title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/assets/css/app.css" rel="stylesheet">
+  <link href="/assets/css/admin.css" rel="stylesheet">
+</head>
+
+<body class="public-body">
+  <nav class="public-nav"><a class="brand-lockup" href="/"><span class="brand-mark">B</span><span>Biblioteca<span
+          class="brand-light">Digital</span></span></a>
+    <div class="public-nav-links"><a href="#catalogo">Catálogo</a><a href="/login" class="btn btn-primary btn-sm">Acceso
+        administrativo</a></div>
+  </nav>
+  <main>
+    <section class="public-hero">
+      <div class="public-hero-copy"><span class="eyebrow">UN ESPACIO PARA DESCUBRIR</span>
+        <h1>Las historias que buscas<br><span>comienzan aquí.</span></h1>
+        <p>Explora nuestro catálogo, encuentra tu próxima lectura y descubre todo lo que la biblioteca tiene para ti.
+        </p><a class="btn btn-primary btn-lg" href="#catalogo">Explorar catálogo <span>→</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-orbit orbit-one"></div>
+        <div class="hero-orbit orbit-two"></div>
+        <div class="book-stack">
+          <div class="book book-one"></div>
+          <div class="book book-two"></div>
+          <div class="book book-three"></div>
+          <div class="book book-four"></div>
+        </div>
+        <div class="hero-note">LECTURA · CULTURA · CONOCIMIENTO</div>
+      </div>
+    </section>
+    <section class="public-catalog-section" id="catalogo">
+      <div class="public-section-heading">
+        <div><span class="eyebrow">CATÁLOGO</span>
+          <h2>Encuentra tu próxima lectura</h2>
+          <p>Busca por título, ISBN o autor.</p>
+        </div>
+      </div>
+      <form id="public-search-form" class="public-search"><input id="public-search" class="form-control form-control-lg"
+          type="search" placeholder="¿Qué te gustaría leer?" aria-label="Buscar libros"><button class="btn btn-primary"
+          type="submit">Buscar</button></form>
+      <div id="public-catalog-results" class="public-book-grid">
+        <div class="catalog-loading">Cargando catálogo…</div>
+      </div>
+      <div id="public-catalog-empty" class="catalog-empty d-none">No encontramos libros con esa búsqueda.</div>
+    </section>
+  </main>
+  <footer class="public-footer"><span>Biblioteca Digital</span><span>Un lugar para aprender y descubrir.</span></footer>
+  <script src="/assets/js/catalog.js" defer></script>
+</body>
+
+</html>

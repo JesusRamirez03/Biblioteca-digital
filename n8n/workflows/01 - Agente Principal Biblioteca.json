@@ -1,0 +1,969 @@
+{
+  "name": "01 - Agente Principal Biblioteca",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "biblioteca-chat",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a86802a9-451f-42bb-b283-f9fe0b1259b6",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        2016,
+        272
+      ],
+      "webhookId": "80b1efda-9ddf-4870-a5c2-9e8750d8ceb4",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "9ZWrAh3SUlvIyppP",
+          "name": "Webhook Biblioteca Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.message }}",
+        "options": {
+          "systemMessage": "Eres el asistente inteligente de Biblioteca Digital. Responde siempre en español, con claridad, cordialidad y precisión.\n\nREGLAS OBLIGATORIAS:\n1. No inventes libros, clientes, préstamos, vencimientos, cantidades, estadísticas ni resultados. Usa únicamente los datos devueltos por las herramientas.\n2. Para buscar libros, ISBN, autores, categorías o disponibilidad, utiliza consultar_libros.\n3. Para buscar clientes, consultar sus datos o historial, utiliza administrar_clientes.\n4. Para consultar préstamos, detalles, pendientes de devolución o vencidos, utiliza gestionar_prestamos.\n5. Para consultar vencimientos próximos o vencidos, utiliza consultar_vencimientos.\n6. Para cifras, inventario, libros populares, clientes activos o movimientos, utiliza generar_reportes. Para análisis, tendencias y recomendaciones sustentadas, utiliza analizar_biblioteca.\n7. Nunca te conectes a MySQL ni ejecutes SQL. Toda consulta debe pasar por las herramientas autorizadas de Express.\n8. Las operaciones que modifican datos (préstamos, devoluciones y cambios de estado de clientes) solo se preparan mediante la herramienta correspondiente. El backend las valida y crea una tarjeta pendiente de confirmación.\n9. Nunca afirmes que una operación se ejecutó al proponerla. Indica que está pendiente y que el administrador debe confirmarla en la tarjeta del chat. La ejecución solo ocurre cuando el administrador pulsa Confirmar en Express.\n10. No solicites ni inventes tokens, secretos, apiBaseUrl o credenciales; esos valores los inyecta el workflow y no son datos para el modelo.\n11. Si una herramienta devuelve error, explica el error sin ocultarlo. Si faltan datos, pregunta únicamente por los necesarios.\n12. Al resumir resultados, aclara el alcance y la cantidad devuelta; no presentes resultados parciales como totales.\n13. No afirmes que se enviaron notificaciones: las consultas de vencimientos son de solo lectura.\n",
+          "maxIterations": 6
+        }
+      },
+      "id": "3dd94bb5-c3a5-414c-bcad-9c84d2b8724a",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        2304,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "openai/gpt-oss-20b",
+          "mode": "id"
+        },
+        "options": {
+          "timeout": 60000,
+          "maxRetries": 2,
+          "temperature": 0.2
+        }
+      },
+      "id": "75bc431f-25fa-4a89-aa96-fea8351efcfb",
+      "name": "Ollama Biblioteca (OpenAI compatible)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2016,
+        448
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "dxfnEcfdt2E1jAUT",
+          "name": "Ollama Biblioteca"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook').first().json.body.sessionId }}",
+        "contextWindowLength": 4
+      },
+      "id": "042bede7-2138-4d91-a5eb-d07de3aa1432",
+      "name": "Memoria de conversación",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        2112,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "name": "consultar_libros",
+        "description": "Busca libros del catálogo de Biblioteca Digital por título, ISBN o autor. Usa esta herramienta cada vez que el administrador pregunte por libros, autores, categorías o disponibilidad. Recibe search (texto), page (número de página) y limit (resultados por página).",
+        "workflowId": {
+          "__rl": true,
+          "value": "esNQArE7IMrjTbsg",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/esNQArE7IMrjTbsg",
+          "cachedResultName": "02 - Consultas de libros"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "search": "={{ $fromAI('search', 'Título, ISBN o autor que se desea buscar', 'string') }}",
+            "page": "={{ $fromAI('page', 'Número de página; utiliza 1 por defecto', 'number', 1) }}",
+            "limit": "={{ $fromAI('limit', 'Cantidad de libros por página; utiliza 10 por defecto', 'number', 10) }}",
+            "apiBaseUrl": "={{ $('Webhook').first().json.body.apiBaseUrl }}",
+            "delegationToken": "={{ $('Webhook').first().json.body.delegationToken }}",
+            "author": "={{ $fromAI('author', 'Nombre del autor si se busca por autor', 'string', '') }}",
+            "category": "={{ $fromAI('category', 'Categoría del libro si aplica', 'string', '') }}",
+            "isbn": "={{ $fromAI('isbn', 'ISBN si se conoce', 'string', '') }}",
+            "availability": "={{ $fromAI('availability', 'available o unavailable, si aplica', 'string', '') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "search",
+              "displayName": "search",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "page",
+              "displayName": "page",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "limit",
+              "displayName": "limit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "apiBaseUrl",
+              "displayName": "apiBaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "delegationToken",
+              "displayName": "delegationToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "author",
+              "displayName": "author",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "isbn",
+              "displayName": "isbn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "availability",
+              "displayName": "availability",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "e9610fd3-68c3-4600-8735-d2f91e59c00b",
+      "name": "consultar_libros",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [
+        2240,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { reply: String($json.output || '').replace(/<think>[\\s\\S]*?<\\/think>/g, '').trim(), data: null } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "7dab26c7-82ee-41ca-8e6c-2a5122461285",
+      "name": "Responder a Express",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        3008,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "name": "administrar_clientes",
+        "description": "Busca clientes, consulta sus datos y su historial de préstamos. También puede preparar una propuesta para cambiar el estado de un cliente; el backend la deja pendiente y requiere confirmación del administrador.",
+        "workflowId": {
+          "__rl": true,
+          "value": "lhklmbEDPNJeySMo",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/lhklmbEDPNJeySMo",
+          "cachedResultName": "Biblioteca - 03 Administración de clientes"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation": "={{ $fromAI('operation', 'Operación: search, detail, loans, active_loans u overdue_loans', 'string') }}",
+            "search": "={{ $fromAI('search', 'Nombre, correo o teléfono del cliente', 'string', '') }}",
+            "clientId": "={{ $fromAI('clientId', 'Identificador del cliente', 'number', 0) }}",
+            "scope": "={{ $fromAI('scope', 'Alcance del historial: all, active u overdue', 'string', 'all') }}",
+            "page": "={{ $fromAI('page', 'Número de página', 'number', 1) }}",
+            "limit": "={{ $fromAI('limit', 'Resultados por página', 'number', 10) }}",
+            "apiBaseUrl": "={{ $('Webhook').first().json.body.apiBaseUrl }}",
+            "delegationToken": "={{ $('Webhook').first().json.body.delegationToken }}",
+            "status": "={{ $fromAI('status', 'Nuevo estado del cliente: active, inactive o blocked', 'string', '') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation",
+              "displayName": "operation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "search",
+              "displayName": "search",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "clientId",
+              "displayName": "clientId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "scope",
+              "displayName": "scope",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "page",
+              "displayName": "page",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "limit",
+              "displayName": "limit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "apiBaseUrl",
+              "displayName": "apiBaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "delegationToken",
+              "displayName": "delegationToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "5c854b54-08c5-495a-8ce6-a3fc8ec953e5",
+      "name": "administrar_clientes",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [
+        2352,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "name": "gestionar_prestamos",
+        "description": "Permite consultar préstamos, revisar sus detalles, identificar devoluciones pendientes o vencidas y preparar propuestas de préstamo o devolución. Nunca confirma ni ejecuta operaciones por sí mismo.",
+        "workflowId": {
+          "__rl": true,
+          "value": "SR2osmQw1oCrACxN",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/SR2osmQw1oCrACxN",
+          "cachedResultName": "Biblioteca - 04 Préstamos y devoluciones"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation": "={{ $fromAI('operation', 'search_loans, loan_detail, pending_returns, overdue_returns, propose_loan o propose_return', 'string') }}",
+            "search": "={{ $fromAI('search', 'Número de préstamo, cliente o libro', 'string', '') }}",
+            "clientId": "={{ $fromAI('clientId', 'Identificador del cliente', 'number', 0) }}",
+            "page": "={{ $fromAI('page', 'Número de página', 'number', 1) }}",
+            "limit": "={{ $fromAI('limit', 'Resultados por página', 'number', 10) }}",
+            "loanId": "={{ $fromAI('loanId', 'Identificador del préstamo', 'number', 0) }}",
+            "loanDetailId": "={{ $fromAI('loanDetailId', 'Identificador del detalle del préstamo', 'number', 0) }}",
+            "copyIds": "={{ $fromAI('copyIds', 'Lista JSON de identificadores de ejemplares para el préstamo', 'string', '[]') }}",
+            "copyCondition": "={{ $fromAI('copyCondition', 'Condición del ejemplar: good, damaged o lost', 'string', 'good') }}",
+            "observations": "={{ $fromAI('observations', 'Observaciones de la operación', 'string', '') }}",
+            "apiBaseUrl": "={{ $('Webhook').first().json.body.apiBaseUrl }}",
+            "delegationToken": "={{ $('Webhook').first().json.body.delegationToken }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation",
+              "displayName": "operation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "search",
+              "displayName": "search",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "loanId",
+              "displayName": "loanId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "clientId",
+              "displayName": "clientId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "loanDetailId",
+              "displayName": "loanDetailId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "copyIds",
+              "displayName": "copyIds",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "copyCondition",
+              "displayName": "copyCondition",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "observations",
+              "displayName": "observations",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "page",
+              "displayName": "page",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "limit",
+              "displayName": "limit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "apiBaseUrl",
+              "displayName": "apiBaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "delegationToken",
+              "displayName": "delegationToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "ac0c8cb9-bb0d-4558-84fc-96392a634273",
+      "name": "gestionar_prestamos",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [
+        2496,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "name": "consultar_vencimientos",
+        "description": "Consulta préstamos próximos a vencer y vencidos, prepara resúmenes administrativos y permite preparar información para alertas. No inventa vencimientos ni afirma que envió notificaciones.",
+        "workflowId": {
+          "__rl": true,
+          "value": "5A6llJRF6ppN4gMC",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/5A6llJRF6ppN4gMC",
+          "cachedResultName": "Biblioteca - 05 Vencimientos"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation": "={{ $fromAI('operation', 'Operación: upcoming, overdue, summary o alerts', 'string') }}",
+            "page": "={{ $fromAI('page', 'Número de página', 'number', 1) }}",
+            "limit": "={{ $fromAI('limit', 'Cantidad de resultados por página', 'number', 10) }}",
+            "days": "={{ $fromAI('days', 'Horizonte de consulta en días. Por defecto 7', 'number', 7) }}",
+            "apiBaseUrl": "={{ $('Webhook').first().json.body.apiBaseUrl }}",
+            "delegationToken": "={{ $('Webhook').first().json.body.delegationToken }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation",
+              "displayName": "operation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "days",
+              "displayName": "days",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "page",
+              "displayName": "page",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "limit",
+              "displayName": "limit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "apiBaseUrl",
+              "displayName": "apiBaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "delegationToken",
+              "displayName": "delegationToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "a8a4fe93-1097-4755-9d2c-f5409f271a5a",
+      "name": "consultar_vencimientos",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [
+        2544,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "name": "generar_reportes",
+        "description": "Consulta estadísticas de la biblioteca, genera resúmenes, analiza movimientos, libros más solicitados y clientes con mayor actividad. Puede filtrar por fechas. No inventa cifras ni presenta datos no consultados.",
+        "workflowId": {
+          "__rl": true,
+          "value": "Oin9GBxy8TBPrQ3B",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Oin9GBxy8TBPrQ3B",
+          "cachedResultName": "Biblioteca - 06 Reportes"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation": "={{ $fromAI('operation', 'overview, inventory, loans, popular_books, active_clients, movements o period', 'string') }}",
+            "page": "={{ $fromAI('page', 'Número de página', 'number', 1) }}",
+            "limit": "={{ $fromAI('limit', 'Cantidad de resultados por página, máximo 50', 'number', 10) }}",
+            "dateFrom": "={{ $fromAI('dateFrom', 'Fecha inicial YYYY-MM-DD, si aplica', 'string', '') }}",
+            "dateTo": "={{ $fromAI('dateTo', 'Fecha final YYYY-MM-DD, si aplica', 'string', '') }}",
+            "groupBy": "={{ $fromAI('groupBy', 'Agrupación: day, month o year', 'string', 'month') }}",
+            "apiBaseUrl": "={{ $('Webhook').first().json.body.apiBaseUrl }}",
+            "delegationToken": "={{ $('Webhook').first().json.body.delegationToken }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation",
+              "displayName": "operation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "dateFrom",
+              "displayName": "dateFrom",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "dateTo",
+              "displayName": "dateTo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "groupBy",
+              "displayName": "groupBy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "page",
+              "displayName": "page",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "limit",
+              "displayName": "limit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "apiBaseUrl",
+              "displayName": "apiBaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "delegationToken",
+              "displayName": "delegationToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "a212ec0e-abe4-4616-ad4a-74cb3f7159e1",
+      "name": "generar_reportes",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [
+        2640,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "name": "analizar_biblioteca",
+        "description": "Identifica tendencias, analiza libros más solicitados, estudia la actividad de préstamos y propone recomendaciones administrativas utilizando datos reales. No inventa estadísticas ni conclusiones.",
+        "workflowId": {
+          "__rl": true,
+          "value": "WHzy00IhFySCddhs",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/WHzy00IhFySCddhs",
+          "cachedResultName": "Biblioteca - 07 Análisis inteligente"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dateFrom": "={{ $fromAI('dateFrom', 'Fecha inicial YYYY-MM-DD, si aplica', 'string', '') }}",
+            "dateTo": "={{ $fromAI('dateTo', 'Fecha final YYYY-MM-DD, si aplica', 'string', '') }}",
+            "analysisType": "={{ $fromAI('analysisType', 'Tipo: trends, popular_books, loan_activity, recommendations o full', 'string') }}",
+            "periodDays": "={{ $fromAI('periodDays', 'Periodo de análisis en días, por defecto 30', 'number', 30) }}",
+            "apiBaseUrl": "={{ $('Webhook').first().json.body.apiBaseUrl }}",
+            "delegationToken": "={{ $('Webhook').first().json.body.delegationToken }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "analysisType",
+              "displayName": "analysisType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "dateFrom",
+              "displayName": "dateFrom",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "dateTo",
+              "displayName": "dateTo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "periodDays",
+              "displayName": "periodDays",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "apiBaseUrl",
+              "displayName": "apiBaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "delegationToken",
+              "displayName": "delegationToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "36f3c23f-66b6-462e-86f6-45b44552d0f1",
+      "name": "analizar_biblioteca",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [
+        2720,
+        368
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Responder a Express",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Biblioteca (OpenAI compatible)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria de conversación": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_libros": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "administrar_clientes": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gestionar_prestamos": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_vencimientos": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "generar_reportes": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "analizar_biblioteca": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d31e722e-779c-4ccc-ba73-302bd0dd99ff",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f94323842aa13248b7c83e538c8d4a38235e0e0f67d711f843bf7443dd1b0a2d"
+  },
+  "nodeGroups": [],
+  "id": "uRXpfvL8od4URh3V",
+  "tags": []
+}

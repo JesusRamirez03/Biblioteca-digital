@@ -1,0 +1,25 @@
+<header class="topbar">
+  <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Abrir menú">☰</button>
+  <div class="topbar-context"><span class="topbar-overline">ADMINISTRACIÓN</span><strong>
+      <%= heading %>
+    </strong></div>
+  <div class="topbar-actions">
+    <a class="topbar-public-link" href="/" target="_blank" rel="noopener">Ver sitio <span>↗</span></a>
+    <div class="user-menu">
+      <a class="user-link" href="/admin/profile" title="Mi perfil">
+        <div class="avatar">
+          <%= administrator.firstName.slice(0,1).toUpperCase() %>
+            <%= administrator.lastName.slice(0,1).toUpperCase() %>
+        </div>
+        <div class="user-meta"><strong>
+            <%= administrator.firstName %>
+              <%= administrator.lastName %>
+          </strong><span>
+            <%= administrator.email %>
+          </span></div>
+      </a>
+      <button id="logout-button" class="btn-logout" type="button" title="Cerrar sesión"
+        aria-label="Cerrar sesión">⇥</button>
+    </div>
+  </div>
+</header>

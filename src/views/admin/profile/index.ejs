@@ -1,0 +1,56 @@
+<section class="page-heading">
+  <div><span class="eyebrow">CUENTA</span>
+    <h1>Mi perfil</h1>
+    <p>Consulta tus datos y cambia tu contraseña.</p>
+  </div>
+</section>
+<div class="profile-layout">
+  <section class="panel-card form-panel">
+    <h2 class="form-section-title">Datos de la cuenta</h2>
+    <dl class="detail-grid">
+      <div>
+        <dt>Nombre</dt>
+        <dd>
+          <%= administrator.firstName %>
+            <%= administrator.lastName %>
+        </dd>
+      </div>
+      <div>
+        <dt>Correo</dt>
+        <dd>
+          <%= administrator.email %>
+        </dd>
+      </div>
+      <div class="detail-wide">
+        <dt>Permisos</dt>
+        <dd>
+          <%= permissions.length %> permisos concedidos por tus roles
+        </dd>
+      </div>
+    </dl>
+  </section>
+  <section class="panel-card form-panel">
+    <h2 class="form-section-title">Cambiar contraseña</h2>
+    <div id="password-alert" class="alert d-none" role="alert"></div>
+    <form id="password-form" novalidate class="row g-3">
+      <div class="col-12"><label class="form-label" for="currentPassword">Contraseña actual</label><input
+          class="form-control" type="password" id="currentPassword" name="currentPassword"
+          autocomplete="current-password" required>
+        <div class="invalid-feedback"></div>
+      </div>
+      <div class="col-12"><label class="form-label" for="newPassword">Nueva contraseña</label><input
+          class="form-control" type="password" id="newPassword" name="newPassword" autocomplete="new-password"
+          minlength="12" maxlength="200" required>
+        <div class="form-text">Mínimo 12 caracteres.</div>
+        <div class="invalid-feedback"></div>
+      </div>
+      <div class="col-12"><label class="form-label" for="confirmPassword">Confirmar nueva contraseña</label><input
+          class="form-control" type="password" id="confirmPassword" autocomplete="new-password" required>
+        <div class="invalid-feedback"></div>
+      </div>
+      <div class="col-12"><button class="btn btn-primary" type="submit" id="password-submit"><span
+            class="label">Actualizar contraseña</span><span class="spinner-border spinner-border-sm ms-2 d-none"
+            aria-hidden="true"></span></button></div>
+    </form>
+  </section>
+</div>

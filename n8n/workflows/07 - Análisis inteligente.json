@@ -1,0 +1,149 @@
+{
+  "name": "Biblioteca - 07 Análisis inteligente",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 07 · Análisis inteligente\n\nSub-workflow invocado por el agente principal mediante una herramienta Call n8n Workflow Tool llamada `analizar_biblioteca`.\n\n### Responsabilidades\n- Identificar tendencias.\n- Analizar libros más solicitados.\n- Analizar actividad de préstamos.\n- Proponer recomendaciones para la administración.\n\n### Tipos de análisis\n- `trends`: tendencias generales de la biblioteca.\n- `popular_books`: comportamiento de los libros más solicitados.\n- `loan_activity`: actividad de préstamos y devoluciones.\n- `recommendations`: recomendaciones administrativas.\n- `full`: análisis integral.\n\n### Integración pendiente\nEl backend debe implementar consultas agregadas y delegadas para proporcionar datos reales al análisis.\n\nNo se conecta directamente a MySQL. No inventa estadísticas ni presenta recomendaciones como conclusiones verificadas sin datos suficientes.",
+        "height": 460,
+        "width": 560
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -240
+      ],
+      "id": "a7f770a0-2b12-4d83-8ed0-000000000701",
+      "name": "Información del workflow"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "analysisType",
+              "type": "string"
+            },
+            {
+              "name": "dateFrom",
+              "type": "string"
+            },
+            {
+              "name": "dateTo",
+              "type": "string"
+            },
+            {
+              "name": "periodDays",
+              "type": "number"
+            },
+            {
+              "name": "apiBaseUrl",
+              "type": "string"
+            },
+            {
+              "name": "delegationToken",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -300,
+        40
+      ],
+      "id": "a7f770a0-2b12-4d83-8ed0-000000000702",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const i=$input.first().json;const type=String(i.analysisType??'full').toLowerCase();const map={trends:'period',popular_books:'popular_books',loan_activity:'loans',recommendations:'overview',full:'overview'};if(!map[type])throw new Error('Tipo de análisis no válido.');const to=i.dateTo||new Date().toISOString().slice(0,10);const from=i.dateFrom||new Date(Date.now()-Math.min(365,Math.max(1,Number(i.periodDays??30)))*86400000).toISOString().slice(0,10);return [{json:{url:i.apiBaseUrl+'/ai-service/statistics',method:'GET',query:{operation:map[type],dateFrom:from,dateTo:to,groupBy:'month',limit:50},analysisType:type,delegationToken:i.delegationToken}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        40
+      ],
+      "id": "a7f770a0-2b12-4d83-8ed0-000000000703",
+      "name": "Preparar análisis inteligente"
+    },
+    {
+      "parameters": {
+        "url": "={{$json.url}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "operation",
+              "value": "={{ $json.query.operation }}"
+            },
+            {
+              "name": "dateFrom",
+              "value": "={{ $json.query.dateFrom }}"
+            },
+            {
+              "name": "dateTo",
+              "value": "={{ $json.query.dateTo }}"
+            },
+            {
+              "name": "groupBy",
+              "value": "={{ $json.query.groupBy }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.query.limit }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Delegation-Token",
+              "value": "={{ $json.delegationToken }}"
+            }
+          ]
+        },
+        "options": {},
+        "method": "GET"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        260
+      ],
+      "id": "d051ab8e-5c77-4ed1-a7b1-bb619749671b",
+      "name": "Express - Datos para análisis",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IvcODcwnnTm6Orgy",
+          "name": "Biblioteca Servicio"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Preparar análisis inteligente": {
+      "main": [
+        [
+          {
+            "node": "Express - Datos para análisis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

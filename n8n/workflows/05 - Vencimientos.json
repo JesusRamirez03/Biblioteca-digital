@@ -1,0 +1,145 @@
+{
+  "name": "Biblioteca - 05 Vencimientos",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 05 · Vencimientos\n\nSub-workflow invocado por el agente principal mediante una herramienta Call n8n Workflow Tool llamada `consultar_vencimientos`.\n\n### Operaciones previstas\n- `upcoming`: consultar préstamos próximos a vencer.\n- `overdue`: consultar préstamos vencidos.\n- `summary`: preparar un resumen de vencimientos.\n- `alerts`: preparar información para futuras alertas.\n\n### Parámetros\n- days: horizonte de consulta en días.\n- page: página de resultados.\n- limit: cantidad máxima de resultados.\n\n### Integración pendiente\nEl backend todavía necesita implementar las consultas administrativas delegadas para el asistente IA.\n\nLas notificaciones automáticas también quedan pendientes de habilitación.\n\nEste workflow no modifica préstamos, no registra devoluciones y no envía notificaciones.",
+        "height": 420,
+        "width": 540
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -220
+      ],
+      "id": "e5d550a0-2b12-4d83-8ed0-000000000501",
+      "name": "Información del workflow"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "operation",
+              "type": "string"
+            },
+            {
+              "name": "days",
+              "type": "number"
+            },
+            {
+              "name": "page",
+              "type": "number"
+            },
+            {
+              "name": "limit",
+              "type": "number"
+            },
+            {
+              "name": "apiBaseUrl",
+              "type": "string"
+            },
+            {
+              "name": "delegationToken",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -280,
+        40
+      ],
+      "id": "e5d550a0-2b12-4d83-8ed0-000000000502",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const i=$input.first().json;const operation=String(i.operation??'upcoming').toLowerCase();const days=Math.min(90,Math.max(1,Number(i.days??7)));const page=Math.max(1,Number(i.page??1));const limit=Math.min(50,Math.max(1,Number(i.limit??10)));if(!['upcoming','overdue','summary','alerts'].includes(operation))throw new Error('Operación de vencimientos no válida.');return [{json:{url:i.apiBaseUrl+'/ai-service/due',method:'GET',query:{operation,days,page,limit},delegationToken:i.delegationToken}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        40
+      ],
+      "id": "e5d550a0-2b12-4d83-8ed0-000000000503",
+      "name": "Preparar consulta de vencimientos"
+    },
+    {
+      "parameters": {
+        "url": "={{$json.url}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "operation",
+              "value": "={{ $json.query.operation }}"
+            },
+            {
+              "name": "days",
+              "value": "={{ $json.query.days }}"
+            },
+            {
+              "name": "page",
+              "value": "={{ $json.query.page }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.query.limit }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Delegation-Token",
+              "value": "={{ $json.delegationToken }}"
+            }
+          ]
+        },
+        "options": {},
+        "method": "GET"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        260
+      ],
+      "id": "2a52f329-bf86-42a7-9e0c-7e9f3a3bb8be",
+      "name": "Express - Consultar vencimientos",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IvcODcwnnTm6Orgy",
+          "name": "Biblioteca Servicio"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Preparar consulta de vencimientos": {
+      "main": [
+        [
+          {
+            "node": "Express - Consultar vencimientos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

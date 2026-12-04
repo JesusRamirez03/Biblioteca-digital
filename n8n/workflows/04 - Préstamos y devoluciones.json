@@ -1,0 +1,180 @@
+{
+  "name": "Biblioteca - 04 Préstamos y devoluciones",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 04 · Préstamos y devoluciones\n\nSub-workflow invocado por el agente principal mediante una herramienta Call n8n Workflow Tool llamada `gestionar_prestamos`.\n\n### Operaciones previstas\n- `search_loans`: buscar préstamos por número, cliente o libro.\n- `loan_detail`: consultar el detalle de un préstamo.\n- `pending_returns`: consultar ejemplares pendientes de devolución.\n- `overdue_returns`: consultar ejemplares vencidos.\n- `propose_loan`: preparar una propuesta de préstamo.\n- `propose_return`: preparar una propuesta de devolución.\n\n### Integración Etapa 9\nConsulta rutas delegadas de Express mediante `X-Service-Token` y `X-Delegation-Token`. Las propuestas de préstamo y devolución se guardan como pendientes y requieren confirmación explícita en el chat. Este workflow nunca ejecuta por sí mismo una mutación.",
+        "height": 440,
+        "width": 550
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -240
+      ],
+      "id": "c4d440a0-2b12-4d83-8ed0-000000000401",
+      "name": "Información del workflow"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "operation",
+              "type": "string"
+            },
+            {
+              "name": "search",
+              "type": "string"
+            },
+            {
+              "name": "loanId",
+              "type": "number"
+            },
+            {
+              "name": "clientId",
+              "type": "number"
+            },
+            {
+              "name": "loanDetailId",
+              "type": "number"
+            },
+            {
+              "name": "copyIds",
+              "type": "string"
+            },
+            {
+              "name": "copyCondition",
+              "type": "string"
+            },
+            {
+              "name": "observations",
+              "type": "string"
+            },
+            {
+              "name": "page",
+              "type": "number"
+            },
+            {
+              "name": "limit",
+              "type": "number"
+            },
+            {
+              "name": "apiBaseUrl",
+              "type": "string"
+            },
+            {
+              "name": "delegationToken",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -300,
+        40
+      ],
+      "id": "c4d440a0-2b12-4d83-8ed0-000000000402",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const i=$input.first().json; const op=String(i.operation??'search_loans').toLowerCase(); const page=Math.max(1,Number(i.page??1)); const limit=Math.min(50,Math.max(1,Number(i.limit??10))); let url=i.apiBaseUrl+'/ai-service/loans'; let method='GET'; let query={operation:op,page,limit,search:i.search??''}; let body={};\nif(op==='loan_detail') query.loanId=Number(i.loanId);\nif(op==='search_loans'||op==='loan_detail'||op==='pending_returns'||op==='overdue_returns') { if(i.clientId) query.clientId=Number(i.clientId); }\nelse if(op==='propose_loan'){let ids;try{ids=JSON.parse(String(i.copyIds??'[]'));}catch{throw new Error('copyIds debe ser una lista JSON.');} if(!Number.isInteger(Number(i.clientId))||Number(i.clientId)<=0||!Array.isArray(ids)||ids.length<1||ids.length>20||ids.some(x=>!Number.isInteger(Number(x))||Number(x)<=0)) throw new Error('Datos de préstamo no válidos.'); method='POST';url=i.apiBaseUrl+'/ai-service/actions/propose';body={type:'loan.create',payload:{clientId:Number(i.clientId),copyIds:ids.map(Number),notes:i.observations||null}};query={};}\nelse if(op==='propose_return'){if(!Number(i.loanDetailId))throw new Error('loanDetailId es obligatorio.');method='POST';url=i.apiBaseUrl+'/ai-service/actions/propose';body={type:'return.register',payload:{loanDetailId:Number(i.loanDetailId),copyCondition:i.copyCondition??'good',observations:i.observations||null}};query={};}\nelse throw new Error('Operación no soportada.'); return [{json:{url,method,query,body,delegationToken:i.delegationToken}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        40
+      ],
+      "id": "c4d440a0-2b12-4d83-8ed0-000000000403",
+      "name": "Preparar operación de circulación"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "operation",
+              "value": "={{ $json.query.operation }}"
+            },
+            {
+              "name": "search",
+              "value": "={{ $json.query.search }}"
+            },
+            {
+              "name": "clientId",
+              "value": "={{ $json.query.clientId }}"
+            },
+            {
+              "name": "loanId",
+              "value": "={{ $json.query.loanId }}"
+            },
+            {
+              "name": "page",
+              "value": "={{ $json.query.page }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.query.limit }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Delegation-Token",
+              "value": "={{ $json.delegationToken }}"
+            }
+          ]
+        },
+        "options": {},
+        "method": "={{ $json.method }}",
+        "sendBody": "={{ $json.method === \"POST\" }}",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        260
+      ],
+      "id": "554d51a1-6262-4ef2-af1e-82ceedd002e5",
+      "name": "Express - Herramienta de circulación",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IvcODcwnnTm6Orgy",
+          "name": "Biblioteca Servicio"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Preparar operación de circulación": {
+      "main": [
+        [
+          {
+            "node": "Express - Herramienta de circulación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}
