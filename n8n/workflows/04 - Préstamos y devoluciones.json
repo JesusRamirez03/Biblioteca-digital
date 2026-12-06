@@ -10,10 +10,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -240
+        5168,
+        416
       ],
-      "id": "c4d440a0-2b12-4d83-8ed0-000000000401",
+      "id": "17c8aa2e-cd0f-4559-90b6-12ce9d10665d",
       "name": "Información del workflow"
     },
     {
@@ -21,12 +21,10 @@
         "workflowInputs": {
           "values": [
             {
-              "name": "operation",
-              "type": "string"
+              "name": "operation"
             },
             {
-              "name": "search",
-              "type": "string"
+              "name": "search"
             },
             {
               "name": "loanId",
@@ -41,16 +39,13 @@
               "type": "number"
             },
             {
-              "name": "copyIds",
-              "type": "string"
+              "name": "copyIds"
             },
             {
-              "name": "copyCondition",
-              "type": "string"
+              "name": "copyCondition"
             },
             {
-              "name": "observations",
-              "type": "string"
+              "name": "observations"
             },
             {
               "name": "page",
@@ -61,12 +56,10 @@
               "type": "number"
             },
             {
-              "name": "apiBaseUrl",
-              "type": "string"
+              "name": "apiBaseUrl"
             },
             {
-              "name": "delegationToken",
-              "type": "string"
+              "name": "delegationToken"
             }
           ]
         }
@@ -74,27 +67,28 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        -300,
-        40
+        5760,
+        768
       ],
-      "id": "c4d440a0-2b12-4d83-8ed0-000000000402",
+      "id": "1469cb2b-3d5e-45ba-8651-4d6c4726c0de",
       "name": "When Executed by Another Workflow"
     },
     {
       "parameters": {
-        "jsCode": "const i=$input.first().json; const op=String(i.operation??'search_loans').toLowerCase(); const page=Math.max(1,Number(i.page??1)); const limit=Math.min(50,Math.max(1,Number(i.limit??10))); let url=i.apiBaseUrl+'/ai-service/loans'; let method='GET'; let query={operation:op,page,limit,search:i.search??''}; let body={};\nif(op==='loan_detail') query.loanId=Number(i.loanId);\nif(op==='search_loans'||op==='loan_detail'||op==='pending_returns'||op==='overdue_returns') { if(i.clientId) query.clientId=Number(i.clientId); }\nelse if(op==='propose_loan'){let ids;try{ids=JSON.parse(String(i.copyIds??'[]'));}catch{throw new Error('copyIds debe ser una lista JSON.');} if(!Number.isInteger(Number(i.clientId))||Number(i.clientId)<=0||!Array.isArray(ids)||ids.length<1||ids.length>20||ids.some(x=>!Number.isInteger(Number(x))||Number(x)<=0)) throw new Error('Datos de préstamo no válidos.'); method='POST';url=i.apiBaseUrl+'/ai-service/actions/propose';body={type:'loan.create',payload:{clientId:Number(i.clientId),copyIds:ids.map(Number),notes:i.observations||null}};query={};}\nelse if(op==='propose_return'){if(!Number(i.loanDetailId))throw new Error('loanDetailId es obligatorio.');method='POST';url=i.apiBaseUrl+'/ai-service/actions/propose';body={type:'return.register',payload:{loanDetailId:Number(i.loanDetailId),copyCondition:i.copyCondition??'good',observations:i.observations||null}};query={};}\nelse throw new Error('Operación no soportada.'); return [{json:{url,method,query,body,delegationToken:i.delegationToken}}];"
+        "jsCode": "\nconst i = $input.first().json;\n\n// --------------------------------------------------\n// 1. Datos generales\n// --------------------------------------------------\n\nconst operation = String(i.operation ?? 'search_loans')\n  .trim()\n  .toLowerCase();\n\nconst apiBaseUrl = String(i.apiBaseUrl ?? '')\n  .trim()\n  .replace(/\\/+$/, '');\n\nif (!apiBaseUrl) {\n  throw new Error('apiBaseUrl es obligatorio.');\n}\n\nconst page = Math.max(1, Number(i.page ?? 1));\nconst limit = Math.min(50, Math.max(1, Number(i.limit ?? 20)));\n\nlet url = `${apiBaseUrl}/ai-service/loans`;\nlet method = 'GET';\n\nlet query = {\n  operation,\n  page,\n  limit,\n  search: i.search ?? ''\n};\n\nlet body = {};\n\n// --------------------------------------------------\n// 2. Consultas de préstamos\n// --------------------------------------------------\n\nif (\n  operation === 'search_loans' ||\n  operation === 'loan_detail' ||\n  operation === 'pending_returns' ||\n  operation === 'overdue_returns'\n) {\n  if (operation === 'loan_detail') {\n    const loanId = Number(i.loanId);\n\n    if (!Number.isInteger(loanId) || loanId <= 0) {\n      throw new Error('loanId es obligatorio para consultar el detalle.');\n    }\n\n    query.loanId = loanId;\n  }\n\n  if (i.clientId !== undefined && i.clientId !== null && i.clientId !== '') {\n    const clientId = Number(i.clientId);\n\n    if (!Number.isInteger(clientId) || clientId <= 0) {\n      throw new Error('clientId no es válido.');\n    }\n\n    query.clientId = clientId;\n  }\n}\n\n// --------------------------------------------------\n// 3. Proponer préstamo\n// --------------------------------------------------\n\nelse if (operation === 'propose_loan') {\n  const clientId = Number(i.clientId);\n\n  let copyIds = i.copyIds;\n\n  // Aceptar tanto arreglos como cadenas JSON.\n  if (typeof copyIds === 'string') {\n    try {\n      copyIds = JSON.parse(copyIds);\n    } catch {\n      throw new Error(\n        `copyIds no contiene JSON válido. Valor recibido: ${copyIds}`\n      );\n    }\n  }\n\n  // Diagnóstico cuando no llegan ejemplares.\n  if (!Array.isArray(copyIds) || copyIds.length === 0) {\n    throw new Error(\n      'No se recibieron ejemplares para el préstamo. ' +\n      'Diagnóstico: ' +\n      JSON.stringify({\n        operation: i.operation,\n        clientId: i.clientId,\n        copyIds: i.copyIds,\n        camposRecibidos: Object.keys(i)\n      })\n    );\n  }\n\n  copyIds = copyIds.map(Number);\n\n  if (!Number.isInteger(clientId) || clientId <= 0) {\n    throw new Error(\n      `clientId no válido. Valor recibido: ${i.clientId}`\n    );\n  }\n\n  if (\n    copyIds.length > 20 ||\n    copyIds.some(id => !Number.isInteger(id) || id <= 0)\n  ) {\n    throw new Error(\n      `copyIds no válido. Valores recibidos: ${JSON.stringify(copyIds)}`\n    );\n  }\n\n  method = 'POST';\n  url = `${apiBaseUrl}/ai-service/actions/propose`;\n\n  body = {\n    type: 'loan.create',\n    payload: {\n      clientId,\n      copyIds,\n      notes: i.observations || null\n    }\n  };\n\n  query = {};\n}\n\n// --------------------------------------------------\n// 4. Proponer devolución\n// --------------------------------------------------\n\nelse if (operation === 'propose_return') {\n  const loanDetailId = Number(i.loanDetailId);\n\n  if (!Number.isInteger(loanDetailId) || loanDetailId <= 0) {\n    throw new Error('loanDetailId es obligatorio para proponer la devolución.');\n  }\n\n  method = 'POST';\n  url = `${apiBaseUrl}/ai-service/actions/propose`;\n\n  body = {\n    type: 'return.register',\n    payload: {\n      loanDetailId,\n      copyCondition: i.copyCondition ?? 'good',\n      observations: i.observations || null\n    }\n  };\n\n  query = {};\n}\n\n// --------------------------------------------------\n// 5. Operación no reconocida\n// --------------------------------------------------\n\nelse {\n  throw new Error(`Operación no soportada: ${operation}`);\n}\n\n// --------------------------------------------------\n// 6. Resultado para el nodo HTTP\n// --------------------------------------------------\n\nreturn [\n  {\n    json: {\n      url,\n      method,\n      query,\n      body,\n      delegationToken: i.delegationToken\n    }\n  }\n];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        0,
-        40
+        6064,
+        768
       ],
-      "id": "c4d440a0-2b12-4d83-8ed0-000000000403",
+      "id": "2f7a3d29-6360-4bbe-a83d-1d3fa60033f0",
       "name": "Preparar operación de circulación"
     },
     {
       "parameters": {
+        "method": "={{ $json.method }}",
         "url": "={{ $json.url }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
@@ -136,19 +130,18 @@
             }
           ]
         },
-        "options": {},
-        "method": "={{ $json.method }}",
-        "sendBody": "={{ $json.method === \"POST\" }}",
+        "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ $json.body }}"
+        "jsonBody": "={{ $json.body }}",
+        "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        680,
-        260
+        6304,
+        800
       ],
-      "id": "554d51a1-6262-4ef2-af1e-82ceedd002e5",
+      "id": "83e045b5-7fdb-4d66-815d-60ca53941e6a",
       "name": "Express - Herramienta de circulación",
       "credentials": {
         "httpHeaderAuth": {
@@ -158,6 +151,7 @@
       }
     }
   ],
+  "pinData": {},
   "connections": {
     "Preparar operación de circulación": {
       "main": [
@@ -169,12 +163,29 @@
           }
         ]
       ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Preparar operación de circulación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "pinData": {},
-  "active": false,
+  "active": true,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
+  "versionId": "e3bad582-01cc-4922-b6cf-b504a7a12af2",
+  "meta": {
+    "instanceId": "f94323842aa13248b7c83e538c8d4a38235e0e0f67d711f843bf7443dd1b0a2d"
+  },
+  "nodeGroups": [],
+  "id": "SR2osmQw1oCrACxN",
   "tags": []
 }

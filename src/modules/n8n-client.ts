@@ -53,6 +53,14 @@ export interface AgentReply {
 
 const MAX_REPLY = 8000;
 
+/** Evita que un token firmado de delegación llegue al historial o al navegador. */
+function redactSecrets(value: string): string {
+  return value
+    .replace(/\b[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\b/g, '[TOKEN OCULTO]')
+    .replace(/(delegationToken\s*[:=]\s*)[^\s,;]+/gi, '$1[TOKEN OCULTO]')
+    .replace(/(Bearer\s+)[A-Za-z0-9._~-]+/gi, '$1[TOKEN OCULTO]');
+}
+
 const REPLY_KEYS = [
   'reply',
   'output',
@@ -162,7 +170,7 @@ export function normalizeAgentResponse(raw: unknown): AgentReply {
     : null;
 
   return {
-    reply: reply.slice(0, MAX_REPLY),
+    reply: redactSecrets(reply).slice(0, MAX_REPLY),
     data: parsed?.success ? parsed.data : null
   };
 }

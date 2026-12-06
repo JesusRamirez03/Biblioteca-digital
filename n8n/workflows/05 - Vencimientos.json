@@ -3,17 +3,17 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 05 · Vencimientos\n\nSub-workflow invocado por el agente principal mediante una herramienta Call n8n Workflow Tool llamada `consultar_vencimientos`.\n\n### Operaciones previstas\n- `upcoming`: consultar préstamos próximos a vencer.\n- `overdue`: consultar préstamos vencidos.\n- `summary`: preparar un resumen de vencimientos.\n- `alerts`: preparar información para futuras alertas.\n\n### Parámetros\n- days: horizonte de consulta en días.\n- page: página de resultados.\n- limit: cantidad máxima de resultados.\n\n### Integración pendiente\nEl backend todavía necesita implementar las consultas administrativas delegadas para el asistente IA.\n\nLas notificaciones automáticas también quedan pendientes de habilitación.\n\nEste workflow no modifica préstamos, no registra devoluciones y no envía notificaciones.",
+        "content": "## 05 · Vencimientos\n\nSub-workflow invocado por el agente principal mediante `consultar_vencimientos`.\n\n### Operaciones\n- `upcoming`: devuelve préstamos con vencimiento dentro del horizonte indicado (por defecto 7 días).\n- `overdue`: devuelve préstamos cuyo vencimiento ya pasó.\n- `summary`: devuelve cantidades agregadas de préstamos activos, vencidos y próximos a vencer.\n- `alerts`: devuelve el mismo resumen para preparar futuras alertas; no envía notificaciones.\n\n### Seguridad y salida\n- Consulta exclusivamente `GET /api/v1/ai-service/due` de Express.\n- Express valida el secreto de servicio, la delegación, el permiso `loans.view` y consulta MySQL.\n- El nodo final devuelve únicamente resultados de negocio y paginación. Nunca devuelve `delegationToken`, credenciales ni encabezados HTTP.\n- Este workflow es de solo lectura.",
         "height": 420,
         "width": 540
       },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -520,
-        -220
+        1904,
+        -240
       ],
-      "id": "e5d550a0-2b12-4d83-8ed0-000000000501",
+      "id": "e2d39158-acea-4266-bf21-638eec47c3f7",
       "name": "Información del workflow"
     },
     {
@@ -21,8 +21,7 @@
         "workflowInputs": {
           "values": [
             {
-              "name": "operation",
-              "type": "string"
+              "name": "operation"
             },
             {
               "name": "days",
@@ -37,12 +36,10 @@
               "type": "number"
             },
             {
-              "name": "apiBaseUrl",
-              "type": "string"
+              "name": "apiBaseUrl"
             },
             {
-              "name": "delegationToken",
-              "type": "string"
+              "name": "delegationToken"
             }
           ]
         }
@@ -50,10 +47,10 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        -280,
-        40
+        2512,
+        112
       ],
-      "id": "e5d550a0-2b12-4d83-8ed0-000000000502",
+      "id": "40ae88a6-1f6c-49a4-9fca-eb2a2f4580ba",
       "name": "When Executed by Another Workflow"
     },
     {
@@ -63,10 +60,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        0,
-        40
+        2800,
+        112
       ],
-      "id": "e5d550a0-2b12-4d83-8ed0-000000000503",
+      "id": "70667529-74d4-4e3a-9090-b781e11a29e3",
       "name": "Preparar consulta de vencimientos"
     },
     {
@@ -104,16 +101,15 @@
             }
           ]
         },
-        "options": {},
-        "method": "GET"
+        "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        680,
-        260
+        3472,
+        336
       ],
-      "id": "2a52f329-bf86-42a7-9e0c-7e9f3a3bb8be",
+      "id": "bee528ac-a262-4541-9419-144531c42460",
       "name": "Express - Consultar vencimientos",
       "credentials": {
         "httpHeaderAuth": {
@@ -121,8 +117,22 @@
           "name": "Biblioteca Servicio"
         }
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first()?.json ?? {};\nconst prepared = $('Preparar consulta de vencimientos').first()?.json ?? {};\n\nlet response = raw.body ?? raw;\nif (typeof response === 'string') {\n  try { response = JSON.parse(response); }\n  catch { throw new Error('Express devolvió una respuesta que no es JSON válido.'); }\n}\n\nif (response?.success === false) {\n  throw new Error(String(response.message ?? 'Express rechazó la consulta de vencimientos.'));\n}\n\nconst result = response?.data ?? response;\nconst query = prepared.query ?? {};\nconst operation = String(query.operation ?? 'upcoming');\n\n// No devolver nunca el objeto original de preparación: contiene URL y token delegado.\nif (operation === 'summary' || operation === 'alerts') {\n  return [{ json: {\n    operation,\n    days: Number(query.days ?? 7),\n    summary: {\n      active: Number(result.active ?? 0),\n      overdue: Number(result.overdue ?? 0),\n      upcoming: Number(result.upcoming ?? 0)\n    }\n  }}];\n}\n\nconst items = Array.isArray(result?.items) ? result.items : [];\nconst pagination = result?.pagination ?? {};\nreturn [{ json: {\n  operation,\n  days: Number(query.days ?? 7),\n  total: Number(pagination.total ?? items.length),\n  page: Number(pagination.page ?? query.page ?? 1),\n  limit: Number(pagination.limit ?? query.limit ?? 10),\n  returned: items.length,\n  items: items.map((item) => ({\n    loanId: item.loan_id,\n    loanDetailId: item.loan_detail_id,\n    loanNumber: item.loan_number,\n    client: item.client,\n    title: item.title,\n    copyCode: item.copy_code,\n    dueAt: item.due_at,\n    daysLate: Number(item.days_late ?? 0)\n  }))\n}}];"
+      },
+      "id": "1b7d9590-857c-4025-a02e-105d7adb3d3f",
+      "name": "Preparar resultado para el agente",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3712,
+        384
+      ]
     }
   ],
+  "pinData": {},
   "connections": {
     "Preparar consulta de vencimientos": {
       "main": [
@@ -134,12 +144,40 @@
           }
         ]
       ]
+    },
+    "Express - Consultar vencimientos": {
+      "main": [
+        [
+          {
+            "node": "Preparar resultado para el agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Preparar consulta de vencimientos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "pinData": {},
-  "active": false,
+  "active": true,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
+  "versionId": "9dca4f5b-0bc3-4c8c-b9b6-313da71cedfa",
+  "meta": {
+    "instanceId": "f94323842aa13248b7c83e538c8d4a38235e0e0f67d711f843bf7443dd1b0a2d"
+  },
+  "nodeGroups": [],
+  "id": "5A6llJRF6ppN4gMC",
   "tags": []
 }

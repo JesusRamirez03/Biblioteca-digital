@@ -3,17 +3,17 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 03 · Administración de clientes\n\nSub-workflow invocado por el agente principal mediante una herramienta Call n8n Workflow Tool llamada `administrar_clientes`.\n\n### Operaciones previstas\n- `search`: buscar clientes por nombre, correo o teléfono.\n- `detail`: consultar información de un cliente.\n- `loans`: consultar historial de préstamos.\n- `active_loans`: consultar préstamos activos.\n- `overdue_loans`: consultar préstamos vencidos.\n\n### Integración pendiente\nLas rutas administrativas de clientes requieren sesión y permisos de Express. No deben consultarse directamente desde n8n.\n\nLa Etapa 9 deberá implementar endpoints delegados de solo lectura en `/api/v1/ai-service/clients`.\n\nEste workflow devuelve una respuesta controlada hasta que esa integración esté disponible.",
+        "content": "## 03 · Administración de clientes\n\nSub-workflow invocado por el agente principal mediante `administrar_clientes`.\n\n### Operaciones\n- `search`: buscar clientes por nombre, correo o teléfono.\n- `detail`: consultar información de un cliente.\n- `loans`: consultar historial de préstamos.\n- `active_loans`: consultar préstamos activos.\n- `overdue_loans`: consultar préstamos vencidos.\n- `set_status`: preparar una propuesta de cambio de estado que requiere confirmación en Express.\n\nLas consultas y propuestas pasan por los endpoints delegados de Express. Este workflow nunca actualiza directamente la base de datos.",
         "height": 420,
         "width": 592
       },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        0,
-        0
+        2752,
+        112
       ],
-      "id": "4f68662b-3b53-43d3-94b2-036d3308f7b1",
+      "id": "61a118b4-062f-498b-9c4e-171173ef0753",
       "name": "Información del workflow"
     },
     {
@@ -46,6 +46,9 @@
             },
             {
               "name": "delegationToken"
+            },
+            {
+              "name": "status"
             }
           ]
         }
@@ -53,51 +56,31 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        240,
-        256
+        3376,
+        352
       ],
-      "id": "8b466530-2755-48a3-ba62-eb87b7ce0c5f",
+      "id": "024a3b1d-f801-4d9c-ba9b-bdd7c8c7dd3e",
       "name": "When Executed by Another Workflow"
     },
     {
       "parameters": {
-        "jsCode": "const i=$input.first().json;const op=String(i.operation??'search').toLowerCase();let url=i.apiBaseUrl+'/ai-service/clients';let method='GET';let query={search:i.search??'',page:Number(i.page??1),limit:Number(i.limit??10)};let body={};if(op==='detail'){url+='/'+Number(i.clientId);query={};}else if(['loans','active_loans','overdue_loans'].includes(op)){url+='/'+Number(i.clientId)+'/loans';query={scope:op==='active_loans'?'active':op==='overdue_loans'?'overdue':i.scope??'all',page:Number(i.page??1),limit:Number(i.limit??10)};}else if(op==='set_status'){method='POST';url=i.apiBaseUrl+'/ai-service/actions/propose';body={type:'client.set_status',payload:{clientId:Number(i.clientId),status:String(i.status)}};query={};}else if(op!=='search')throw new Error('Operación de clientes no válida.');if(['detail','loans','active_loans','overdue_loans'].includes(op)&&(!Number.isInteger(Number(i.clientId))||Number(i.clientId)<=0))throw new Error('Se requiere clientId válido.');return [{json:{url,method,query,body,delegationToken:i.delegationToken,operation:op}}];"
+        "jsCode": "\nconst i = $input.first().json;\n\nconst op = String(i.operation ?? 'search').toLowerCase();\nconst baseUrl = String(i.apiBaseUrl ?? '').replace(/\\/+$/, '');\n\nif (!baseUrl) {\n  throw new Error('No se recibió apiBaseUrl.');\n}\n\nconst clientId = Number(i.clientId);\n\nlet url = `${baseUrl}/ai-service/clients`;\nlet method = 'GET';\nlet body = {};\n\nconst params = [];\n\nfunction addParam(name, value) {\n  if (value !== undefined && value !== null && value !== '') {\n    params.push(\n      `${encodeURIComponent(name)}=${encodeURIComponent(String(value))}`\n    );\n  }\n}\n\nfunction addPagination() {\n  const page = Number(i.page ?? 1);\n  const limit = Number(i.limit ?? 10);\n\n  if (!Number.isInteger(page) || page < 1) {\n    throw new Error('page debe ser un entero mayor que cero.');\n  }\n\n  if (!Number.isInteger(limit) || limit < 1) {\n    throw new Error('limit debe ser un entero mayor que cero.');\n  }\n\n  addParam('page', page);\n  addParam('limit', limit);\n}\n\nif (op === 'search') {\n  addParam('search', i.search ?? '');\n  addPagination();\n}\n\nelse if (op === 'detail') {\n  if (!Number.isInteger(clientId) || clientId <= 0) {\n    throw new Error('Se requiere un clientId válido.');\n  }\n\n  url += `/${clientId}`;\n}\n\nelse if (\n  ['loans', 'active_loans', 'overdue_loans'].includes(op)\n) {\n  if (!Number.isInteger(clientId) || clientId <= 0) {\n    throw new Error('Se requiere un clientId válido.');\n  }\n\n  url += `/${clientId}/loans`;\n\n  const scope =\n    op === 'active_loans'\n      ? 'active'\n      : op === 'overdue_loans'\n        ? 'overdue'\n        : String(i.scope ?? 'all');\n\n  addParam('scope', scope);\n  addPagination();\n}\n\nelse if (op === 'set_status') {\n  if (!Number.isInteger(clientId) || clientId <= 0) {\n    throw new Error('Se requiere un clientId válido.');\n  }\n\n  const status = String(i.status ?? '').toLowerCase();\n\n  if (!['active', 'inactive', 'blocked'].includes(status)) {\n    throw new Error(\n      'Estado no válido. Usa active, inactive o blocked.'\n    );\n  }\n\n  method = 'POST';\n  url = `${baseUrl}/ai-service/actions/propose`;\n\n  body = {\n    type: 'client.set_status',\n    payload: {\n      clientId,\n      status\n    }\n  };\n}\n\nelse {\n  throw new Error(`Operación de clientes no válida: ${op}`);\n}\n\nif (params.length > 0) {\n  url += `?${params.join('&')}`;\n}\n\nreturn [{\n  json: {\n    url,\n    method,\n    body,\n    delegationToken: i.delegationToken,\n    operation: op\n  }\n}];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        752,
-        256
+        3888,
+        352
       ],
-      "id": "8e7d9eff-565e-4ab5-8733-648c27f45119",
+      "id": "f31f937b-6dbb-4df3-8d3c-e7db30e7054c",
       "name": "Preparar consulta de clientes"
     },
     {
       "parameters": {
+        "method": "={{ $json.method }}",
         "url": "={{ $json.url }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "search",
-              "value": "={{ $json.query.search }}"
-            },
-            {
-              "name": "scope",
-              "value": "={{ $json.query.scope }}"
-            },
-            {
-              "name": "page",
-              "value": "={{ $json.query.page }}"
-            },
-            {
-              "name": "limit",
-              "value": "={{ $json.query.limit }}"
-            }
-          ]
-        },
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -107,19 +90,18 @@
             }
           ]
         },
-        "options": {},
-        "method": "={{ $json.method }}",
-        "sendBody": "={{ $json.method === \"POST\" }}",
+        "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ $json.body }}"
+        "jsonBody": "={{ $json.body }}",
+        "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        464,
-        256
+        4096,
+        352
       ],
-      "id": "1c0eb6f4-2d5a-4159-bef2-c813aa42f1ca",
+      "id": "e11ffd02-1e16-4bc0-94ea-27d9cf40a467",
       "name": "HTTP Request",
       "credentials": {
         "httpHeaderAuth": {
@@ -159,7 +141,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "7cf37973-de64-441d-bbf0-2c1eccb4ad2c",
+  "versionId": "0efee106-bbf5-486d-b047-64d2db70069f",
   "meta": {
     "instanceId": "f94323842aa13248b7c83e538c8d4a38235e0e0f67d711f843bf7443dd1b0a2d"
   },

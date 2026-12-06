@@ -47,7 +47,7 @@ Todos se encuentran bajo `N8N_API_BASE_URL` (por ejemplo `http://host.docker.int
 - `02-consultas-de-libros.json`: usa la ruta protegida `/ai-service/books/search`.
 - `03 - Administración de clientes.json`: búsqueda, detalle, historial y propuesta de cambio de estado.
 - `04 - Préstamos y devoluciones.json`: consultas de circulación y propuestas de préstamo/devolución.
-- `05 - Vencimientos.json`: consultas de próximos vencimientos, vencidos y resumen.
+- `05 - Vencimientos.json`: consulta vencimientos y normaliza la salida para devolver filas reales (`cliente`, `título`, `número`, `código de ejemplar`, `fecha de vencimiento`) y paginación; elimina URL y token de la salida del sub-workflow.
 - `06 - Reportes.json`: estadísticas administrativas reales.
 - `07 - Análisis inteligente.json`: recupera datos agregados para que el agente los analice; no inventa métricas.
 
@@ -61,13 +61,14 @@ Todos se encuentran bajo `N8N_API_BASE_URL` (por ejemplo `http://host.docker.int
 6. Si n8n corre en Docker y Express en Windows, normalmente `N8N_API_BASE_URL=http://host.docker.internal:3000/api/v1`. No uses `localhost` desde el contenedor n8n para alcanzar al host.
 7. Importa de nuevo los JSON actualizados o reemplaza los workflows existentes. Revisa los IDs de credenciales y vuelve a seleccionar **Biblioteca Servicio** si n8n no conserva la asociación.
 8. En el workflow principal, verifica que `apiBaseUrl` y `delegationToken` sean expresiones fijas procedentes del Webhook; no deben ser parámetros generados por el modelo.
+9. En el sub-workflow 05, confirma que `Express - Consultar vencimientos` esté conectado a `Preparar resultado para el agente`. Ese nodo final debe ser el último nodo y no debe devolver `delegationToken`, URL ni encabezados.
 
 ## Prueba manual de extremo a extremo
 
 1. Inicia MySQL y Express; comprueba `GET http://localhost:3000/api/v1/health`.
 2. Inicia n8n y verifica que el workflow principal esté activo y que `N8N_WEBHOOK_URL` apunte a su webhook de producción.
 3. Inicia sesión en Biblioteca Digital con un administrador que tenga `ai.use` y los permisos de consulta correspondientes.
-4. En `/ai-assistant`, pregunta por libros disponibles, clientes, préstamos vencidos y estadísticas. Contrasta cada respuesta con las pantallas administrativas.
+4. En `/ai-assistant`, pregunta por libros disponibles, clientes, préstamos vencidos y estadísticas. Contrasta cada respuesta con las pantallas administrativas. Para probar vencimientos próximos, usa: `Consulta los préstamos que vencerán durante los próximos 7 días.` La respuesta debe incluir las filas devueltas con cliente, libro y fecha exacta; si no hay filas, debe indicarlo explícitamente. No debe mostrar token, URL ni metadatos técnicos.
 5. Pide preparar un préstamo para un cliente activo y uno o más ejemplares disponibles. Debe aparecer una tarjeta `pending`; antes de pulsar Confirmar no debe cambiar el estado de ningún ejemplar.
 6. Confirma desde la tarjeta. Verifica el préstamo, `loan_details`, `active_copy_loans`, el estado `on_loan`, el movimiento y el registro `audit_logs` con `source='ai'`.
 7. Repite con una devolución. Verifica `returns`, el estado final del ejemplar, el movimiento, posible multa y auditoría.

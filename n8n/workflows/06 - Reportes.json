@@ -10,10 +10,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -240
+        2048,
+        -96
       ],
-      "id": "f6a660a0-2b12-4d83-8ed0-000000000601",
+      "id": "4ae7151b-db0a-4b6c-9fc0-b5df2cfe6b30",
       "name": "Información del workflow"
     },
     {
@@ -21,20 +21,16 @@
         "workflowInputs": {
           "values": [
             {
-              "name": "operation",
-              "type": "string"
+              "name": "operation"
             },
             {
-              "name": "dateFrom",
-              "type": "string"
+              "name": "dateFrom"
             },
             {
-              "name": "dateTo",
-              "type": "string"
+              "name": "dateTo"
             },
             {
-              "name": "groupBy",
-              "type": "string"
+              "name": "groupBy"
             },
             {
               "name": "page",
@@ -45,12 +41,10 @@
               "type": "number"
             },
             {
-              "name": "apiBaseUrl",
-              "type": "string"
+              "name": "apiBaseUrl"
             },
             {
-              "name": "delegationToken",
-              "type": "string"
+              "name": "delegationToken"
             }
           ]
         }
@@ -58,10 +52,10 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        -300,
-        40
+        2544,
+        176
       ],
-      "id": "f6a660a0-2b12-4d83-8ed0-000000000602",
+      "id": "dd8e3bff-e6f9-4fd4-86e2-f1aa2243a418",
       "name": "When Executed by Another Workflow"
     },
     {
@@ -71,10 +65,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        0,
-        40
+        2848,
+        176
       ],
-      "id": "f6a660a0-2b12-4d83-8ed0-000000000603",
+      "id": "40396c66-38a1-4723-bb3a-2173b101235f",
       "name": "Preparar reporte"
     },
     {
@@ -120,16 +114,15 @@
             }
           ]
         },
-        "options": {},
-        "method": "GET"
+        "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        680,
-        260
+        3536,
+        400
       ],
-      "id": "2c877355-6b16-40bf-84f6-c786fbd22f9c",
+      "id": "0ac3626c-74b8-479c-9129-ce3b3cc3268d",
       "name": "Express - Consultar reportes",
       "credentials": {
         "httpHeaderAuth": {
@@ -139,6 +132,7 @@
       }
     }
   ],
+  "pinData": {},
   "connections": {
     "Preparar reporte": {
       "main": [
@@ -150,12 +144,29 @@
           }
         ]
       ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Preparar reporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "pinData": {},
-  "active": false,
+  "active": true,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
+  "versionId": "18da5805-ec3f-418c-aa6e-28654b322b93",
+  "meta": {
+    "instanceId": "f94323842aa13248b7c83e538c8d4a38235e0e0f67d711f843bf7443dd1b0a2d"
+  },
+  "nodeGroups": [],
+  "id": "Oin9GBxy8TBPrQ3B",
   "tags": []
 }

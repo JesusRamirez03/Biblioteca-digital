@@ -486,7 +486,7 @@ const toolListSchema = z.object({
   clientId: z.coerce.number().int().positive().optional(),
   loanId: z.coerce.number().int().positive().optional(),
   page: z.coerce.number().int().min(1).max(100000).optional().default(1),
-  limit: z.coerce.number().int().min(1).max(50).optional().default(10)
+  limit: z.coerce.number().int().min(1).max(50).optional().default(20)
 }).strict();
 
 aiServiceRouter.get('/loans', asyncHandler(async (req, res) => {
@@ -505,24 +505,59 @@ aiServiceRouter.get('/loans', asyncHandler(async (req, res) => {
     if (!loan) { fail(res, 404, 'Préstamo no encontrado.'); return; }
     ok(res, { loanNumber: loan.loan_number, client: loan.client, status: loan.status, items: loanRows }); return;
   }
-  const conditions: string[] = ['l.status <> \'cancelled\''];
+  // La consulta general parte de loans (no de loan_details). Así también aparecen
+  // préstamos registrados aunque algún detalle no esté relacionado correctamente.
+  const conditions: string[] = ["l.status <> 'cancelled'"];
   const params: unknown[] = [];
   if (clientId) { conditions.push('l.client_id=?'); params.push(clientId); }
-  if (search) { const p = like(search); conditions.push('(l.loan_number LIKE ? OR CONCAT(c.first_name,\' \',c.last_name) LIKE ? OR b.title LIKE ? OR cp.copy_code LIKE ?)'); params.push(p,p,p,p); }
-  if (operation === 'pending_returns') conditions.push("ld.status='active'");
-  else if (operation === 'overdue_returns') conditions.push("ld.status='active' AND ld.due_at<NOW()");
-  else if (operation !== 'search_loans') { fail(res, 400, 'Operación de préstamos no reconocida.'); return; }
+  if (search) {
+    const p = like(search);
+    conditions.push(`(
+      l.loan_number LIKE ?
+      OR CONCAT(c.first_name,' ',c.last_name) LIKE ?
+      OR EXISTS (
+        SELECT 1 FROM loan_details sd
+        JOIN book_copies scp ON scp.id=sd.copy_id
+        JOIN books sb ON sb.id=scp.book_id
+        WHERE sd.loan_id=l.id AND (sb.title LIKE ? OR scp.copy_code LIKE ?)
+      )
+    )`);
+    params.push(p, p, p, p);
+  }
+  if (operation === 'pending_returns') {
+    conditions.push(`EXISTS (SELECT 1 FROM loan_details pd WHERE pd.loan_id=l.id AND pd.status='active')`);
+  } else if (operation === 'overdue_returns') {
+    conditions.push(`EXISTS (SELECT 1 FROM loan_details od WHERE od.loan_id=l.id AND od.status='active' AND od.due_at<NOW())`);
+  } else if (operation !== 'search_loans') {
+    fail(res, 400, 'Operación de préstamos no reconocida.');
+    return;
+  }
+
   const where = conditions.join(' AND ');
-  const base = `FROM loan_details ld JOIN loans l ON l.id=ld.loan_id JOIN clients c ON c.id=l.client_id JOIN book_copies cp ON cp.id=ld.copy_id JOIN books b ON b.id=cp.book_id WHERE ${where}`;
+  const base = `FROM loans l JOIN clients c ON c.id=l.client_id WHERE ${where}`;
   const [count] = await rows(`SELECT COUNT(*) AS total ${base}`, params);
-  const items = await rows(`SELECT l.id AS loan_id,l.loan_number,l.loan_date,l.status AS loan_status,ld.id AS loan_detail_id,ld.status AS detail_status,ld.due_at,
-    GREATEST(0,CEIL(TIMESTAMPDIFF(SECOND,ld.due_at,NOW())/86400)) AS days_late,CONCAT(c.first_name,' ',c.last_name) AS client,b.title,cp.copy_code
-    ${base} ORDER BY l.loan_date DESC,ld.id DESC LIMIT ${limit} OFFSET ${offset}`, params);
+  const items = await rows(`SELECT
+      l.id AS loan_id,
+      l.loan_number,
+      l.loan_date,
+      l.status AS loan_status,
+      CONCAT(c.first_name,' ',c.last_name) AS client,
+      c.email,
+      (SELECT COUNT(*) FROM loan_details d WHERE d.loan_id=l.id AND d.status<>'cancelled') AS total_copies,
+      (SELECT COUNT(*) FROM loan_details d WHERE d.loan_id=l.id AND d.status='active') AS active_copies,
+      (SELECT MIN(d.due_at) FROM loan_details d WHERE d.loan_id=l.id AND d.status='active') AS due_at,
+      (SELECT GROUP_CONCAT(DISTINCT b.title ORDER BY b.title SEPARATOR ', ')
+         FROM loan_details d JOIN book_copies cp ON cp.id=d.copy_id JOIN books b ON b.id=cp.book_id
+         WHERE d.loan_id=l.id AND d.status<>'cancelled') AS books,
+      (SELECT COUNT(*) FROM loan_details d WHERE d.loan_id=l.id AND d.status='active' AND d.due_at<NOW()) AS overdue_copies
+    ${base}
+    ORDER BY l.loan_date DESC,l.id DESC
+    LIMIT ${limit} OFFSET ${offset}`, params);
   okPage(res, items, Number(count?.total ?? 0), { page, limit, offset });
 }));
 
 const dueSchema = z.object({
-  operation: z.enum(['upcoming','overdue','summary','alerts']).default('upcoming'),
+  operation: z.enum(['upcoming', 'overdue', 'summary', 'alerts']).default('upcoming'),
   days: z.coerce.number().int().min(1).max(90).default(7),
   page: z.coerce.number().int().min(1).max(100000).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(10)
@@ -548,10 +583,10 @@ aiServiceRouter.get('/due', asyncHandler(async (req, res) => {
 }));
 
 const reportSchema = z.object({
-  operation: z.enum(['overview','inventory','loans','popular_books','active_clients','movements','period']).default('overview'),
+  operation: z.enum(['overview', 'inventory', 'loans', 'popular_books', 'active_clients', 'movements', 'period']).default('overview'),
   dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  groupBy: z.enum(['day','month','year']).default('month'),
+  groupBy: z.enum(['day', 'month', 'year']).default('month'),
   page: z.coerce.number().int().min(1).max(100000).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(10)
 }).strict();
@@ -561,7 +596,7 @@ aiServiceRouter.get('/statistics', asyncHandler(async (req, res) => {
   if (!parsed.success) { fail(res, 400, 'Parámetros de reportes no válidos.', parsed.error.flatten()); return; }
   const { operation, dateFrom, dateTo, groupBy, page, limit } = parsed.data;
   const offset = (page - 1) * limit;
-  const from = dateFrom ?? '2000-01-01'; const to = dateTo ?? new Date().toISOString().slice(0,10);
+  const from = dateFrom ?? '2000-01-01'; const to = dateTo ?? new Date().toISOString().slice(0, 10);
   if (from > to) { fail(res, 400, 'dateFrom no puede ser posterior a dateTo.'); return; }
   if (operation === 'overview') {
     const [data] = await rows(`SELECT (SELECT COUNT(*) FROM books WHERE deleted_at IS NULL) AS books,

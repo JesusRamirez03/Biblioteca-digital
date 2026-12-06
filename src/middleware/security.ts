@@ -1,3 +1,4 @@
+
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import type { RequestHandler } from 'express';
@@ -20,11 +21,14 @@ export const securityHeaders = helmet({
 
 export const generalRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 1500, // el panel carga varios recursos y consultas por página
-  skip: (req) => req.path.startsWith('/assets'), // los archivos estáticos no cuentan
+  limit: 1500,
+  skip: (req) => req.path.startsWith('/assets'),
   standardHeaders: 'draft-8',
   legacyHeaders: false,
-  message: { success: false, message: 'Demasiadas solicitudes. Intenta más tarde.' }
+  message: {
+    success: false,
+    message: 'Demasiadas solicitudes. Intenta más tarde.'
+  }
 });
 
 export const authRateLimit = rateLimit({
@@ -32,11 +36,20 @@ export const authRateLimit = rateLimit({
   limit: 10,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
-  message: { success: false, message: 'Demasiados intentos. Intenta más tarde.' }
+  message: {
+    success: false,
+    message: 'Demasiados intentos. Intenta más tarde.'
+  }
 });
 
-const csrf = csrfSync();
+const csrf = csrfSync({
+  getTokenFromRequest: (req) => {
+    return req.headers['x-csrf-token'] as string | undefined;
+  }
+});
+
 export const csrfProtection = csrf.csrfSynchronisedProtection;
+
 export const csrfTokenLocals: RequestHandler = (req, res, next) => {
   res.locals.csrfToken = csrf.generateToken(req);
   next();

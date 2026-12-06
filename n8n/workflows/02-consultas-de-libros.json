@@ -3,54 +3,16 @@
   "nodes": [
     {
       "parameters": {
-        "workflowInputs": {
-          "values": [
-            {
-              "name": "search"
-            },
-            {
-              "name": "page",
-              "type": "number"
-            },
-            {
-              "name": "limit",
-              "type": "number"
-            },
-            {
-              "name": "apiBaseUrl",
-              "type": "string"
-            },
-            {
-              "name": "delegationToken",
-              "type": "string"
-            },
-            {
-              "name": "author",
-              "type": "string"
-            },
-            {
-              "name": "category",
-              "type": "string"
-            },
-            {
-              "name": "isbn",
-              "type": "string"
-            },
-            {
-              "name": "availability",
-              "type": "string"
-            }
-          ]
-        }
+        "jsCode": "const response=$input.first().json; const result=response.data??{}; const books=Array.isArray(result.books)?result.books:[]; return [{json:{success:response.success!==false,count:books.length,total:result.total??books.length,note:result.note??null,books}}];"
       },
-      "type": "n8n-nodes-base.executeWorkflowTrigger",
-      "typeVersion": 1.3,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
-        0,
-        0
+        2592,
+        800
       ],
-      "id": "3479bc8a-9b97-4c60-9eb0-552317a25738",
-      "name": "When Executed by Another Workflow"
+      "id": "3a62bcd8-b4c4-40b3-bafb-84fac9fff298",
+      "name": "Code in JavaScript"
     },
     {
       "parameters": {
@@ -95,16 +57,15 @@
             }
           ]
         },
-        "options": {},
-        "method": "GET"
+        "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        464,
-        0
+        2800,
+        736
       ],
-      "id": "a2f76254-cae8-4415-aa85-6691dc249476",
+      "id": "c3562639-c9b7-4161-aff0-5e6ea9fb8f58",
       "name": "HTTP Request",
       "credentials": {
         "httpHeaderAuth": {
@@ -115,36 +76,68 @@
     },
     {
       "parameters": {
-        "jsCode": "const response=$input.first().json; const result=response.data??{}; const books=Array.isArray(result.books)?result.books:[]; return [{json:{success:response.success!==false,count:books.length,total:result.total??books.length,note:result.note??null,books}}];"
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "search"
+            },
+            {
+              "name": "page",
+              "type": "number"
+            },
+            {
+              "name": "limit",
+              "type": "number"
+            },
+            {
+              "name": "apiBaseUrl"
+            },
+            {
+              "name": "delegationToken"
+            },
+            {
+              "name": "author"
+            },
+            {
+              "name": "category"
+            },
+            {
+              "name": "isbn"
+            },
+            {
+              "name": "availability"
+            }
+          ]
+        }
       },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
       "position": [
-        448,
-        0
+        2336,
+        736
       ],
-      "id": "b41afcc6-7cb9-44b6-b5a6-bcbc61692757",
-      "name": "Code in JavaScript"
+      "id": "bd487c92-026b-403f-8064-f8d58eab4848",
+      "name": "When Executed by Another Workflow"
     }
   ],
   "pinData": {},
   "connections": {
-    "When Executed by Another Workflow": {
+    "HTTP Request": {
       "main": [
         [
           {
-            "node": "HTTP Request",
+            "node": "Code in JavaScript",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "HTTP Request": {
+    "When Executed by Another Workflow": {
       "main": [
         [
           {
-            "node": "Code in JavaScript",
+            "node": "HTTP Request",
             "type": "main",
             "index": 0
           }
@@ -157,7 +150,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "513d4c1e-f76f-49fe-b52d-feef05edbb18",
+  "versionId": "22403931-5be2-4d63-b71c-5c2ba164932f",
   "meta": {
     "instanceId": "f94323842aa13248b7c83e538c8d4a38235e0e0f67d711f843bf7443dd1b0a2d"
   },

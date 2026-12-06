@@ -10,10 +10,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -240
+        3280,
+        928
       ],
-      "id": "a7f770a0-2b12-4d83-8ed0-000000000701",
+      "id": "deee861e-85e7-4254-a451-4e9de979bf80",
       "name": "Información del workflow"
     },
     {
@@ -21,28 +21,23 @@
         "workflowInputs": {
           "values": [
             {
-              "name": "analysisType",
-              "type": "string"
+              "name": "analysisType"
             },
             {
-              "name": "dateFrom",
-              "type": "string"
+              "name": "dateFrom"
             },
             {
-              "name": "dateTo",
-              "type": "string"
+              "name": "dateTo"
             },
             {
               "name": "periodDays",
               "type": "number"
             },
             {
-              "name": "apiBaseUrl",
-              "type": "string"
+              "name": "apiBaseUrl"
             },
             {
-              "name": "delegationToken",
-              "type": "string"
+              "name": "delegationToken"
             }
           ]
         }
@@ -50,10 +45,10 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        -300,
-        40
+        3824,
+        1216
       ],
-      "id": "a7f770a0-2b12-4d83-8ed0-000000000702",
+      "id": "f82e2aa9-b0cc-4ad3-b818-d5218e76b88f",
       "name": "When Executed by Another Workflow"
     },
     {
@@ -63,10 +58,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        0,
-        40
+        4128,
+        1216
       ],
-      "id": "a7f770a0-2b12-4d83-8ed0-000000000703",
+      "id": "ac1cb7a3-16d5-4a44-852c-d70f633ebf8c",
       "name": "Preparar análisis inteligente"
     },
     {
@@ -108,16 +103,15 @@
             }
           ]
         },
-        "options": {},
-        "method": "GET"
+        "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        680,
-        260
+        4816,
+        1440
       ],
-      "id": "d051ab8e-5c77-4ed1-a7b1-bb619749671b",
+      "id": "0e5f3861-07e2-45ae-a0b2-7d857cd56e2b",
       "name": "Express - Datos para análisis",
       "credentials": {
         "httpHeaderAuth": {
@@ -127,6 +121,7 @@
       }
     }
   ],
+  "pinData": {},
   "connections": {
     "Preparar análisis inteligente": {
       "main": [
@@ -138,12 +133,29 @@
           }
         ]
       ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Preparar análisis inteligente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "pinData": {},
-  "active": false,
+  "active": true,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
+  "versionId": "efb0db54-b14d-493b-bb50-6aaeff16268f",
+  "meta": {
+    "instanceId": "f94323842aa13248b7c83e538c8d4a38235e0e0f67d711f843bf7443dd1b0a2d"
+  },
+  "nodeGroups": [],
+  "id": "WHzy00IhFySCddhs",
   "tags": []
 }
